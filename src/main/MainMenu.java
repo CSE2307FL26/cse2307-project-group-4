@@ -5,33 +5,32 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 10;
-	  private static final int MAX_SELECTION = 10;
-    
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
+
     private BankUser user;
-    private BankAccount userAccount;
     private Scanner keyboardInput;
 
     public MainMenu() {
         this.user = new BankUser();
-        this.userAccount = user.getAccount(0);
         this.keyboardInput = new Scanner(System.in);
     }
 
     public void displayOptions() {
         System.out.println("Welcome to the 237 Bank App!");
+        displayActiveAccount();
 
         System.out.println("1. Make a deposit");
         System.out.println("2. Make a withdrawal");
         System.out.println("3. Check account balance");
         System.out.println("4. View transaction history");
         System.out.println("5. Create an additional account");
-        System.out.println("6. Close an existing account"); 
+        System.out.println("6. Close an existing account");
         System.out.println("7. Transfer money");
         System.out.println("8. Collect an account fee (administrator)");
         System.out.println("9. Add an interest payment (administrator)");
-        System.out.println("10. Exit the app");
-
+        System.out.println("10. Select active account");
+        System.out.println("11. Exit the app");
     }
 
     public int getUserSelection(int max) {
@@ -44,6 +43,13 @@ public class MainMenu {
     }
 
     public void processInput(int selection) {
+        BankAccount account = user.getActiveAccount();
+
+        if (account == null && selection != 5 && selection != 10 && selection != EXIT_SELECTION) {
+            System.out.println("No open accounts. Create an account first.");
+            return;
+        }
+
         switch (selection) {
             case 1:
                 performDeposit();
@@ -72,10 +78,15 @@ public class MainMenu {
             case 9:
                 performInterestPayment();
                 break;
+            case 10:
+                performSelectAccount();
+                break;
         }
     }
 
     public void performDeposit() {
+        BankAccount userAccount = user.getActiveAccount();
+
         double depositAmount = -1;
         while (depositAmount < 0) {
             System.out.print("How much would you like to deposit: ");
@@ -83,8 +94,10 @@ public class MainMenu {
         }
         userAccount.deposit(depositAmount);
     }
-  
+
     public void performFeeCollection() {
+        BankAccount userAccount = user.getActiveAccount();
+
         System.out.print("Enter the fee amount: ");
 
         if (!keyboardInput.hasNextDouble()) {
@@ -103,8 +116,10 @@ public class MainMenu {
             System.out.println(e.getMessage());
         }
     }
-      
+
     public void performInterestPayment() {
+        BankAccount userAccount = user.getActiveAccount();
+
         System.out.print("Enter the interest payment amount: ");
 
         if (!keyboardInput.hasNextDouble()) {
@@ -123,8 +138,9 @@ public class MainMenu {
             System.out.println(e.getMessage());
         }
     }
-      
+
     public void performTransfer() {
+        BankAccount userAccount = user.getActiveAccount();
 
         if (user.getAccountNumber() < 2) {
             System.out.println("Error: You need at least two accounts to make a transfer.");
@@ -132,26 +148,22 @@ public class MainMenu {
         }
 
         double transferAmount = -1;
-        while(transferAmount < 0) {
+        while (transferAmount < 0) {
             System.out.print("How much would you like to transfer: ");
-            transferAmount = keyboardInput.nextDouble(); 
+            transferAmount = keyboardInput.nextDouble();
         }
-        
-        int destinationIndex = -1;
-        int maxIndex = user.getAccountNumber() - 1;
-        
-        while (destinationIndex < 0 || destinationIndex > maxIndex) {
-            System.out.print("Enter the destination account ID (0 to " + maxIndex + "): ");
-            destinationIndex = keyboardInput.nextInt();
-            
-            if (destinationIndex >= 0 && destinationIndex <= maxIndex && user.getAccount(destinationIndex) == userAccount) {
-                System.out.println("Error: Cannot transfer to the same active account.");
-                destinationIndex = -1;
-            }
+
+        displayOpenAccounts();
+        System.out.println("Choose the destination account number:");
+
+        int selection = getUserSelection(user.getAccountNumber());
+        BankAccount destinationAccount = user.getAccount(selection - 1);
+
+        if (destinationAccount == userAccount) {
+            System.out.println("Cannot transfer to the active account.");
+            return;
         }
-        
-        BankAccount destinationAccount = user.getAccount(destinationIndex);
-        
+
         try {
             userAccount.transfer(transferAmount, destinationAccount);
             System.out.println("Transfer successful. Your new balance: $" + userAccount.getBalance());
@@ -159,12 +171,13 @@ public class MainMenu {
             System.out.println("Error: " + e.getMessage());
         }
     }
-      
+
     public void performCloseAccount() {
+        BankAccount userAccount = user.getActiveAccount();
         userAccount.close();
         System.out.println("Account successfully closed.");
     }
-  
+
     public void performCreateAccount() {
         user.createAccount();
 
@@ -174,6 +187,7 @@ public class MainMenu {
     }
 
     public void viewTransactionHistory() {
+        BankAccount userAccount = user.getActiveAccount();
         List<Transaction> history = userAccount.getTransactionHistory();
 
         System.out.println("Transaction History:");
@@ -202,6 +216,7 @@ public class MainMenu {
     }
 
     public void performWithdrawal() {
+        BankAccount userAccount = user.getActiveAccount();
         double withdrawalAmount = -1;
 
         while (withdrawalAmount <= 0) {
@@ -213,6 +228,68 @@ public class MainMenu {
             userAccount.withdraw(withdrawalAmount);
         } catch (IllegalArgumentException e) {
             System.out.println("Withdrawal must be positive and cannot exceed the current balance.");
+        }
+    }
+
+    private void displayOpenAccounts() {
+        BankAccount activeAccount = user.getActiveAccount();
+
+        if (activeAccount == null) {
+            System.out.println("No open accounts.");
+            return;
+        }
+
+        for (int i = 0; i < user.getAccountNumber(); i++) {
+            BankAccount account = user.getAccount(i);
+
+            if (!account.isClosed()) {
+                String label = "Account " + (i + 1);
+
+                if (account == activeAccount) {
+                    label += " (active)";
+                }
+
+                System.out.println(label);
+            }
+        }
+    }
+
+    private void displayActiveAccount() {
+        BankAccount activeAccount = user.getActiveAccount();
+
+        if (activeAccount == null) {
+            System.out.println("Active account: None");
+            return;
+        }
+
+        for (int i = 0; i < user.getAccountNumber(); i++) {
+            BankAccount account = user.getAccount(i);
+
+            if (account == activeAccount) {
+                System.out.println("Active account: " + (i + 1));
+                return;
+            }
+        }
+    }
+
+    public void performSelectAccount() {
+        displayOpenAccounts();
+
+        BankAccount activeAccount = user.getActiveAccount();
+
+        if (activeAccount == null) {
+            return;
+        }
+
+        System.out.println("Choose an account number:");
+        int selection = getUserSelection(user.getAccountNumber());
+        BankAccount selectedAccount = user.getAccount(selection - 1);
+
+        try {
+            user.setActiveAccount(selectedAccount);
+            System.out.println("Active account updated.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
         }
     }
 

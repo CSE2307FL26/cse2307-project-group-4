@@ -19,14 +19,14 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot deposit into a closed account.");
         }
-        if(amount > 0) {
+        if (amount > 0) {
             this.balance += amount;
             transactions.add(new Transaction("Deposit", amount));
         } else {
             throw new IllegalArgumentException();
         }
     }
-  
+
     public void addInterest(double amount) {
         if (this.isClosed) {
             throw new IllegalStateException("Account is closed.");
@@ -38,12 +38,12 @@ public class BankAccount {
 
         balance += amount;
     }
-  
+
     public void withdraw(double amount) {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot withdraw from a closed account.");
         }
-        if(amount > 0 && amount <= this.balance) {
+        if (amount > 0 && amount <= this.balance) {
             this.balance -= amount;
             transactions.add(new Transaction("Withdrawal", amount));
         } else {
@@ -76,6 +76,9 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot transfer from a closed account.");
         }
+        if (destination.isClosed()) {
+            throw new IllegalStateException("Cannot transfer to a closed account.");
+        }
         if (amount <= 0) {
             throw new IllegalArgumentException("Transfer amount must be positive.");
         }
@@ -85,7 +88,7 @@ public class BankAccount {
         this.balance -= amount;
         destination.deposit(amount);
     }
-  
+
     public void close() {
         this.isClosed = true;
     }
@@ -93,7 +96,7 @@ public class BankAccount {
     public boolean isClosed() {
         return this.isClosed;
     }
-  
+
     public List<Transaction> getTransactionHistory() {
         return Collections.unmodifiableList(transactions);
     }
