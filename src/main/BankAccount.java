@@ -9,6 +9,7 @@ public class BankAccount {
     private double balance;
     private boolean isClosed;
     private List<Transaction> transactions;
+    private String nickname = "";
 
     public BankAccount() {
         this.balance = 0;
@@ -19,14 +20,14 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot deposit into a closed account.");
         }
-        if(amount > 0) {
+        if (amount > 0) {
             this.balance += amount;
             transactions.add(new Transaction("Deposit", amount));
         } else {
             throw new IllegalArgumentException();
         }
     }
-  
+
     public void addInterest(double amount) {
         if (this.isClosed) {
             throw new IllegalStateException("Account is closed.");
@@ -38,12 +39,12 @@ public class BankAccount {
 
         balance += amount;
     }
-  
+
     public void withdraw(double amount) {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot withdraw from a closed account.");
         }
-        if(amount > 0 && amount <= this.balance) {
+        if (amount > 0 && amount <= this.balance) {
             this.balance -= amount;
             transactions.add(new Transaction("Withdrawal", amount));
         } else {
@@ -85,7 +86,7 @@ public class BankAccount {
         this.balance -= amount;
         destination.deposit(amount);
     }
-  
+
     public void close() {
         this.isClosed = true;
     }
@@ -93,8 +94,20 @@ public class BankAccount {
     public boolean isClosed() {
         return this.isClosed;
     }
-  
+
     public List<Transaction> getTransactionHistory() {
         return Collections.unmodifiableList(transactions);
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public void setNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nickname cannot be blank.");
+        }
+
+        this.nickname = nickname.trim();
     }
 }

@@ -5,9 +5,9 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 10;
-	  private static final int MAX_SELECTION = 10;
-    
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
+
     private BankUser user;
     private BankAccount userAccount;
     private Scanner keyboardInput;
@@ -26,11 +26,12 @@ public class MainMenu {
         System.out.println("3. Check account balance");
         System.out.println("4. View transaction history");
         System.out.println("5. Create an additional account");
-        System.out.println("6. Close an existing account"); 
+        System.out.println("6. Close an existing account");
         System.out.println("7. Transfer money");
         System.out.println("8. Collect an account fee (administrator)");
         System.out.println("9. Add an interest payment (administrator)");
-        System.out.println("10. Exit the app");
+        System.out.println("10. Rename an account");
+        System.out.println("11. Exit the app");
 
     }
 
@@ -72,6 +73,9 @@ public class MainMenu {
             case 9:
                 performInterestPayment();
                 break;
+            case 10:
+                performRenameAccount();
+                break;
         }
     }
 
@@ -83,7 +87,7 @@ public class MainMenu {
         }
         userAccount.deposit(depositAmount);
     }
-  
+
     public void performFeeCollection() {
         System.out.print("Enter the fee amount: ");
 
@@ -103,7 +107,7 @@ public class MainMenu {
             System.out.println(e.getMessage());
         }
     }
-      
+
     public void performInterestPayment() {
         System.out.print("Enter the interest payment amount: ");
 
@@ -123,7 +127,7 @@ public class MainMenu {
             System.out.println(e.getMessage());
         }
     }
-      
+
     public void performTransfer() {
 
         if (user.getAccountNumber() < 2) {
@@ -132,26 +136,27 @@ public class MainMenu {
         }
 
         double transferAmount = -1;
-        while(transferAmount < 0) {
+        while (transferAmount < 0) {
             System.out.print("How much would you like to transfer: ");
-            transferAmount = keyboardInput.nextDouble(); 
+            transferAmount = keyboardInput.nextDouble();
         }
-        
+
         int destinationIndex = -1;
         int maxIndex = user.getAccountNumber() - 1;
-        
+
         while (destinationIndex < 0 || destinationIndex > maxIndex) {
             System.out.print("Enter the destination account ID (0 to " + maxIndex + "): ");
             destinationIndex = keyboardInput.nextInt();
-            
-            if (destinationIndex >= 0 && destinationIndex <= maxIndex && user.getAccount(destinationIndex) == userAccount) {
+
+            if (destinationIndex >= 0 && destinationIndex <= maxIndex
+                    && user.getAccount(destinationIndex) == userAccount) {
                 System.out.println("Error: Cannot transfer to the same active account.");
                 destinationIndex = -1;
             }
         }
-        
+
         BankAccount destinationAccount = user.getAccount(destinationIndex);
-        
+
         try {
             userAccount.transfer(transferAmount, destinationAccount);
             System.out.println("Transfer successful. Your new balance: $" + userAccount.getBalance());
@@ -159,12 +164,12 @@ public class MainMenu {
             System.out.println("Error: " + e.getMessage());
         }
     }
-      
+
     public void performCloseAccount() {
         userAccount.close();
         System.out.println("Account successfully closed.");
     }
-  
+
     public void performCreateAccount() {
         user.createAccount();
 
@@ -189,9 +194,21 @@ public class MainMenu {
     }
 
     private BankAccount selectAccount() {
-        System.out.println("Choose an account from 1 to " + user.getAccountNumber());
+        for (int i = 0; i < user.getAccountNumber(); i++) {
+            BankAccount account = user.getAccount(i);
+            String nickname = account.getNickname();
+            String label = "Account " + (i + 1);
 
+            if (!nickname.isEmpty()) {
+                label += " (" + nickname + ")";
+            }
+
+            System.out.println(label);
+        }
+
+        System.out.println("Choose an account number:");
         int selection = getUserSelection(user.getAccountNumber());
+
         return user.getAccount(selection - 1);
     }
 
@@ -213,6 +230,21 @@ public class MainMenu {
             userAccount.withdraw(withdrawalAmount);
         } catch (IllegalArgumentException e) {
             System.out.println("Withdrawal must be positive and cannot exceed the current balance.");
+        }
+    }
+
+    public void performRenameAccount() {
+        BankAccount account = selectAccount();
+
+        keyboardInput.nextLine();
+        System.out.print("Enter the account nickname: ");
+        String nickname = keyboardInput.nextLine();
+
+        try {
+            account.setNickname(nickname);
+            System.out.println("Account nickname: " + account.getNickname());
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
         }
     }
 
