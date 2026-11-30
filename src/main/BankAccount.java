@@ -79,11 +79,21 @@ public class BankAccount {
         if (amount <= 0) {
             throw new IllegalArgumentException("Transfer amount must be positive.");
         }
+        if (destination == null || destination.isClosed()) {
+            throw new IllegalArgumentException("Destination account is invalid or closed.");
+        }
+        if (destination == this) {
+            throw new IllegalArgumentException("Cannot transfer to the same account.");
+        }
         if (amount > this.balance) {
             throw new IllegalArgumentException("Insufficient funds for transfer.");
         }
+
         this.balance -= amount;
-        destination.deposit(amount);
+        destination.balance += amount;
+
+        this.transactions.add(new Transaction("Outgoing Transfer", amount));
+        destination.transactions.add(new Transaction("Incoming Transfer", amount));
     }
   
     public void close() {
