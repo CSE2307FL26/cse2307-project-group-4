@@ -5,8 +5,9 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 11;
-    private static final int MAX_SELECTION = 11;
+private static final int EXIT_SELECTION = 12;
+private static final int MAX_SELECTION = 12;
+    
 
     private Bank bank;
     private BankUser user;
@@ -17,28 +18,33 @@ public class MainMenu {
         this.keyboardInput = new Scanner(System.in);
     }
 
-    public void displayOptions() {
-        System.out.println("Welcome to the 237 Bank App!");
-        displayActiveAccount();
+public void displayOptions() {
+    System.out.println("Welcome to the 237 Bank App!");
+    displayActiveAccount();
 
-        System.out.println("1. Make a deposit");
-        System.out.println("2. Make a withdrawal");
-        System.out.println("3. Check account balance");
-        System.out.println("4. View transaction history");
-        System.out.println("5. Create an additional account");
-        System.out.println("6. Close an existing account");
-        System.out.println("7. Transfer money");
+    System.out.println("1. Make a deposit");
+    System.out.println("2. Make a withdrawal");
+    System.out.println("3. Check account balance");
+    System.out.println("4. View transaction history");
+    System.out.println("5. Create an additional account");
+    System.out.println("6. Close an existing account");
+    System.out.println("7. Transfer money");
 
-        if (user.isAdmin()) {
-            System.out.println("8. Collect an account fee (administrator)");
-            System.out.println("9. Add an interest payment (administrator)");
-        }
-
-        int logoutSelection = getLogoutSelection();
-
-        System.out.println((logoutSelection - 1) + ". Select active account");
-        System.out.println(logoutSelection + ". Log out");
+    if (user.isAdmin()) {
+        System.out.println("8. Collect an account fee (administrator)");
+        System.out.println("9. Add an interest payment (administrator)");
     }
+
+    int logoutSelection = getLogoutSelection();
+
+    System.out.println((logoutSelection - 2) + ". Select active account");
+    System.out.println((logoutSelection - 1) + ". Rename an account");
+    System.out.println(logoutSelection + ". Log out");
+}
+
+private int getLogoutSelection() {
+    return user.isAdmin() ? EXIT_SELECTION : 10;
+}
 
     public int getUserSelection(int max) {
         int selection = -1;
@@ -54,32 +60,33 @@ public class MainMenu {
         return selection;
     }
 
-    private int getLogoutSelection() {
-        return user.isAdmin() ? EXIT_SELECTION : 9;
-    }
 
     public void processInput(int selection) {
-        int logoutSelection = getLogoutSelection();
+      int logoutSelection = getLogoutSelection();
 
-        if (selection == logoutSelection) {
-            return;
+       if (selection == logoutSelection) {
+          return;
         }
 
+        if (selection == logoutSelection - 2) {
+          performSelectAccount();
+          return;
+         }
+
         if (selection == logoutSelection - 1) {
-            performSelectAccount();
-            return;
+          performRenameAccount();
+          return;
         }
 
         BankAccount account = user.getActiveAccount();
 
         boolean requiresActiveAccount = selection == 1 || selection == 2
-                || selection == 4 || selection == 6 || selection == 7;
+            || selection == 4 || selection == 6 || selection == 7;
 
-        if (account == null && requiresActiveAccount) {
+         if (account == null && requiresActiveAccount) {
             System.out.println("No open accounts. Create an account first.");
             return;
-        }
-
+          }
         switch (selection) {
             case 1:
                 performDeposit();
@@ -240,9 +247,14 @@ public class MainMenu {
     }
 
     private BankAccount selectAccount() {
-        System.out.println("Choose an account from 1 to " + user.getAccountNumber());
+        for (int i = 0; i < user.getAccountNumber(); i++) {
+            BankAccount account = user.getAccount(i);
+            System.out.println(getAccountLabel(account, i));
+        }
 
+        System.out.println("Choose an account number:");
         int selection = getUserSelection(user.getAccountNumber());
+
         return user.getAccount(selection - 1);
     }
 
@@ -268,67 +280,94 @@ public class MainMenu {
         }
     }
 
-    private void displayOpenAccounts() {
-        BankAccount activeAccount = user.getActiveAccount();
+private String getAccountLabel(BankAccount account, int index) {
+    String label = "Account " + (index + 1);
+    String nickname = account.getNickname();
 
-        if (activeAccount == null) {
-            System.out.println("No open accounts.");
-            return;
-        }
-
-        for (int i = 0; i < user.getAccountNumber(); i++) {
-            BankAccount account = user.getAccount(i);
-
-            if (!account.isClosed()) {
-                String label = "Account " + (i + 1);
-
-                if (account == activeAccount) {
-                    label += " (active)";
-                }
-
-                System.out.println(label);
-            }
-        }
+    if (!nickname.isEmpty()) {
+        label += " (" + nickname + ")";
     }
 
-    private void displayActiveAccount() {
-        BankAccount activeAccount = user.getActiveAccount();
+    return label;
+}
 
-        if (activeAccount == null) {
-            System.out.println("Active account: None");
-            return;
-        }
+public void performRenameAccount() {
+    BankAccount account = selectAccount();
 
-        for (int i = 0; i < user.getAccountNumber(); i++) {
-            BankAccount account = user.getAccount(i);
+    keyboardInput.nextLine();
+    System.out.print("Enter the account nickname: ");
+    String nickname = keyboardInput.nextLine();
+
+    try {
+        account.setNickname(nickname);
+        System.out.println("Account nickname: " + account.getNickname());
+    } catch (IllegalArgumentException e) {
+        System.out.println(e.getMessage());
+    }
+}
+
+private void displayOpenAccounts() {
+    BankAccount activeAccount = user.getActiveAccount();
+
+    if (activeAccount == null) {
+        System.out.println("No open accounts.");
+        return;
+    }
+
+    for (int i = 0; i < user.getAccountNumber(); i++) {
+        BankAccount account = user.getAccount(i);
+
+        if (!account.isClosed()) {
+            String label = getAccountLabel(account, i);
 
             if (account == activeAccount) {
-                System.out.println("Active account: " + (i + 1));
-                return;
+                label += " (active)";
             }
+
+            System.out.println(label);
         }
     }
+}
 
-    public void performSelectAccount() {
-        displayOpenAccounts();
+private void displayActiveAccount() {
+    BankAccount activeAccount = user.getActiveAccount();
 
-        BankAccount activeAccount = user.getActiveAccount();
+    if (activeAccount == null) {
+        System.out.println("Active account: None");
+        return;
+    }
 
-        if (activeAccount == null) {
+    for (int i = 0; i < user.getAccountNumber(); i++) {
+        BankAccount account = user.getAccount(i);
+
+        if (account == activeAccount) {
+            System.out.println(
+                    "Active account: " + getAccountLabel(account, i));
             return;
         }
-
-        System.out.println("Choose an account number:");
-        int selection = getUserSelection(user.getAccountNumber());
-        BankAccount selectedAccount = user.getAccount(selection - 1);
-
-        try {
-            user.setActiveAccount(selectedAccount);
-            System.out.println("Active account updated.");
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
     }
+}
+
+public void performSelectAccount() {
+    displayOpenAccounts();
+
+    BankAccount activeAccount = user.getActiveAccount();
+
+    if (activeAccount == null) {
+        return;
+    }
+
+    System.out.println("Choose an account number:");
+    int selection = getUserSelection(user.getAccountNumber());
+    BankAccount selectedAccount = user.getAccount(selection - 1);
+
+    try {
+        user.setActiveAccount(selectedAccount);
+        System.out.println("Active account updated.");
+    } catch (IllegalArgumentException e) {
+        System.out.println(e.getMessage());
+    }
+}
 
     private BankAccount selectCustomerAccount() {
         System.out.print("Enter customer username: ");

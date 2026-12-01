@@ -9,6 +9,7 @@ public class BankAccount {
     private double balance;
     private boolean isClosed;
     private List<Transaction> transactions;
+    private String nickname = "";
 
     public BankAccount() {
         this.balance = 0;
@@ -99,5 +100,17 @@ public class BankAccount {
 
     public List<Transaction> getTransactionHistory() {
         return Collections.unmodifiableList(transactions);
+    }
+
+    public String getNickname() {
+        return nickname;
+    }
+
+    public void setNickname(String nickname) {
+        if (nickname == null || nickname.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nickname cannot be blank.");
+        }
+
+        this.nickname = nickname.trim();
     }
 }
