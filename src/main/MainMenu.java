@@ -8,13 +8,13 @@ public class MainMenu {
     private static final int EXIT_SELECTION = 10;
 	  private static final int MAX_SELECTION = 10;
     
+    private Bank bank;
     private BankUser user;
     private BankAccount userAccount;
     private Scanner keyboardInput;
 
     public MainMenu() {
-        this.user = new BankUser();
-        this.userAccount = user.getAccount(0);
+        this.bank = new Bank();
         this.keyboardInput = new Scanner(System.in);
     }
 
@@ -30,7 +30,7 @@ public class MainMenu {
         System.out.println("7. Transfer money");
         System.out.println("8. Collect an account fee (administrator)");
         System.out.println("9. Add an interest payment (administrator)");
-        System.out.println("10. Exit the app");
+        System.out.println("10. Log out");
 
     }
 
@@ -217,12 +217,69 @@ public class MainMenu {
     }
 
     public void run() {
+        boolean running = true;
+        while (running) {
+            System.out.println("\n=== Welcome to the 237 Bank App ===");
+            System.out.println("1. Log in");
+            System.out.println("2. Register a new customer");
+            System.out.println("3. Exit the app");
+
+            int authChoice = getUserSelection(3);
+
+            if (authChoice == 1) {
+                if (handleLogin()) {
+                    runBankingMenu();
+                }
+            } else if (authChoice == 2) {
+                handleRegister();
+            } else if (authChoice == 3) {
+                running = false;
+                System.out.println("Goodbye!");
+            }
+        }
+    }
+
+    private boolean handleLogin() {
+        System.out.print("Enter username: ");
+        String username = keyboardInput.next();
+        System.out.print("Enter password: ");
+        String password = keyboardInput.next();
+
+        try {
+            this.user = bank.login(username, password);
+            this.userAccount = this.user.getAccount(0);
+            System.out.println("Login successful! Welcome, " + username + ".");
+            return true;
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void handleRegister() {
+        System.out.print("Choose a username: ");
+        String username = keyboardInput.next();
+        System.out.print("Choose a password: ");
+        String password = keyboardInput.next();
+
+        try {
+            bank.register(username, password);
+            System.out.println("Registration successful! You can now log in.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void runBankingMenu() {
         int selection = -1;
         while (selection != EXIT_SELECTION) {
             displayOptions();
             selection = getUserSelection(MAX_SELECTION);
             processInput(selection);
         }
+        this.user = null;
+        this.userAccount = null;
+        System.out.println("You have been logged out.");
     }
 
     public static void main(String[] args) {
