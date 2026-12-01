@@ -38,6 +38,7 @@ public class BankAccount {
         }
 
         balance += amount;
+        transactions.add(new Transaction("Interest", amount));
     }
 
     public void withdraw(double amount) {
@@ -67,6 +68,7 @@ public class BankAccount {
         }
 
         balance -= amount;
+        transactions.add(new Transaction("Fee", amount));
     }
 
     public double getBalance() {
