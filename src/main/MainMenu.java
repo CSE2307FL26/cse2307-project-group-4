@@ -6,176 +6,156 @@ import java.util.Scanner;
 public class MainMenu {
 
     private static final int EXIT_SELECTION = 10;
-	  private static final int MAX_SELECTION = 10;
-    
+    private static final int LOGOUT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
+
+    private final LoginService loginService;
+    private final Scanner keyboardInput;
+
     private BankUser user;
     private BankAccount userAccount;
-    private Scanner keyboardInput;
 
     public MainMenu() {
-        this.user = new BankUser();
-        this.userAccount = user.getAccount(0);
+        this.loginService = new LoginService();
         this.keyboardInput = new Scanner(System.in);
     }
 
     public void displayOptions() {
-        System.out.println("Welcome to the 237 Bank App!");
-
+        System.out.println("\nWelcome to the 237 Bank App!");
         System.out.println("1. Make a deposit");
         System.out.println("2. Make a withdrawal");
         System.out.println("3. Check account balance");
         System.out.println("4. View transaction history");
         System.out.println("5. Create an additional account");
-        System.out.println("6. Close an existing account"); 
+        System.out.println("6. Close an existing account");
         System.out.println("7. Transfer money");
         System.out.println("8. Collect an account fee (administrator)");
         System.out.println("9. Add an interest payment (administrator)");
         System.out.println("10. Exit the app");
-
+        System.out.println("11. Log out");
     }
 
     public int getUserSelection(int max) {
-        int selection = -1;
-        while (selection < 1 || selection > max) {
+        while (true) {
             System.out.print("Please make a selection: ");
-            selection = keyboardInput.nextInt();
+
+            if (!keyboardInput.hasNextInt()) {
+                keyboardInput.next();
+                System.out.println("Please enter a whole number.");
+                continue;
+            }
+
+            int selection = keyboardInput.nextInt();
+
+            if (selection >= 1 && selection <= max) {
+                return selection;
+            }
+
+            System.out.println("Please choose a number from 1 to " + max + ".");
         }
-        return selection;
     }
 
     public void processInput(int selection) {
-        switch (selection) {
-            case 1:
-                performDeposit();
-                break;
-            case 2:
-                performWithdrawal();
-                break;
-            case 3:
-                displayBalance();
-                break;
-            case 4:
-                viewTransactionHistory();
-                break;
-            case 5:
-                performCreateAccount();
-                break;
-            case 6:
-                performCloseAccount();
-                break;
-            case 7:
-                performTransfer();
-                break;
-            case 8:
-                performFeeCollection();
-                break;
-            case 9:
-                performInterestPayment();
-                break;
+        try {
+            requireLogin();
+
+            switch (selection) {
+                case 1:
+                    performDeposit();
+                    break;
+                case 2:
+                    performWithdrawal();
+                    break;
+                case 3:
+                    displayBalance();
+                    break;
+                case 4:
+                    viewTransactionHistory();
+                    break;
+                case 5:
+                    performCreateAccount();
+                    break;
+                case 6:
+                    performCloseAccount();
+                    break;
+                case 7:
+                    performTransfer();
+                    break;
+                case 8:
+                    performFeeCollection();
+                    break;
+                case 9:
+                    performInterestPayment();
+                    break;
+            }
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            String message = e.getMessage();
+            System.out.println(message == null
+                    ? "That transaction could not be completed."
+                    : message);
+        }
+    }
+
+    private void requireLogin() {
+        BankUser loggedInUser = loginService.getCurrentUser();
+
+        if (user != loggedInUser) {
+            throw new IllegalStateException("Please log in again.");
+        }
+    }
+
+    private double readAmount(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+
+            if (!keyboardInput.hasNextDouble()) {
+                keyboardInput.next();
+                System.out.println("Please enter a number.");
+                continue;
+            }
+
+            double amount = keyboardInput.nextDouble();
+
+            if (Double.isFinite(amount) && amount > 0) {
+                return amount;
+            }
+
+            System.out.println("Please enter a positive, finite amount.");
         }
     }
 
     public void performDeposit() {
-        double depositAmount = -1;
-        while (depositAmount < 0) {
-            System.out.print("How much would you like to deposit: ");
-            depositAmount = keyboardInput.nextInt();
-        }
-        userAccount.deposit(depositAmount);
+        requireLogin();
+
+        double amount = readAmount("How much would you like to deposit: ");
+        userAccount.deposit(amount);
+
+        System.out.printf("Deposit successful. Balance: $%.2f%n",
+                userAccount.getBalance());
     }
-  
-    public void performFeeCollection() {
-        System.out.print("Enter the fee amount: ");
 
-        if (!keyboardInput.hasNextDouble()) {
-            keyboardInput.next();
-            System.out.println("Please enter a number.");
-            return;
-        }
+    public void performWithdrawal() {
+        requireLogin();
 
-        double amount = keyboardInput.nextDouble();
+        double amount = readAmount("How much would you like to withdraw: ");
+        userAccount.withdraw(amount);
 
-        try {
-            userAccount.collectFee(amount);
-            System.out.printf("Fee collected. Balance: $%.2f%n",
-                    userAccount.getBalance());
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
+        System.out.printf("Withdrawal successful. Balance: $%.2f%n",
+                userAccount.getBalance());
     }
-      
-    public void performInterestPayment() {
-        System.out.print("Enter the interest payment amount: ");
 
-        if (!keyboardInput.hasNextDouble()) {
-            keyboardInput.next();
-            System.out.println("Please enter a number.");
-            return;
-        }
+    public void displayBalance() {
+        requireLogin();
 
-        double amount = keyboardInput.nextDouble();
-
-        try {
-            userAccount.addInterest(amount);
-            System.out.printf("Interest added. Balance: $%.2f%n",
-                    userAccount.getBalance());
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
-    }
-      
-    public void performTransfer() {
-
-        if (user.getAccountNumber() < 2) {
-            System.out.println("Error: You need at least two accounts to make a transfer.");
-            return;
-        }
-
-        double transferAmount = -1;
-        while(transferAmount < 0) {
-            System.out.print("How much would you like to transfer: ");
-            transferAmount = keyboardInput.nextDouble(); 
-        }
-        
-        int destinationIndex = -1;
-        int maxIndex = user.getAccountNumber() - 1;
-        
-        while (destinationIndex < 0 || destinationIndex > maxIndex) {
-            System.out.print("Enter the destination account ID (0 to " + maxIndex + "): ");
-            destinationIndex = keyboardInput.nextInt();
-            
-            if (destinationIndex >= 0 && destinationIndex <= maxIndex && user.getAccount(destinationIndex) == userAccount) {
-                System.out.println("Error: Cannot transfer to the same active account.");
-                destinationIndex = -1;
-            }
-        }
-        
-        BankAccount destinationAccount = user.getAccount(destinationIndex);
-        
-        try {
-            userAccount.transfer(transferAmount, destinationAccount);
-            System.out.println("Transfer successful. Your new balance: $" + userAccount.getBalance());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println("Error: " + e.getMessage());
-        }
-    }
-      
-    public void performCloseAccount() {
-        userAccount.close();
-        System.out.println("Account successfully closed.");
-    }
-  
-    public void performCreateAccount() {
-        user.createAccount();
-
-        System.out.println("Account created successfully!");
-        System.out.println("You now have "
-                + user.getAccountNumber() + " accounts.");
+        BankAccount selectedAccount = selectAccount();
+        System.out.printf("Current balance: $%.2f%n",
+                selectedAccount.getBalance());
     }
 
     public void viewTransactionHistory() {
-        List<Transaction> history = userAccount.getTransactionHistory();
+        requireLogin();
 
+        List<Transaction> history = userAccount.getTransactionHistory();
         System.out.println("Transaction History:");
 
         if (history.isEmpty()) {
@@ -188,40 +168,164 @@ public class MainMenu {
         }
     }
 
+    public void performCreateAccount() {
+        requireLogin();
+
+        user.createAccount();
+
+        System.out.println("Account created successfully!");
+        System.out.println("You now have "
+                + user.getAccountNumber() + " accounts.");
+    }
+
+    public void performCloseAccount() {
+        requireLogin();
+
+        userAccount.close();
+        System.out.println("Account successfully closed.");
+    }
+
+    public void performTransfer() {
+        requireLogin();
+
+        if (user.getAccountNumber() < 2) {
+            System.out.println(
+                    "You need at least two accounts to make a transfer.");
+            return;
+        }
+
+        double amount = readAmount("How much would you like to transfer: ");
+
+        System.out.println("Choose the destination account.");
+        BankAccount destination = selectAccount();
+
+        if (destination == userAccount) {
+            System.out.println("Cannot transfer to the same active account.");
+            return;
+        }
+
+        // Check before calling transfer, which deducts money before depositing.
+        if (destination.isClosed()) {
+            System.out.println("Cannot transfer into a closed account.");
+            return;
+        }
+
+        userAccount.transfer(amount, destination);
+
+        System.out.printf("Transfer successful. Balance: $%.2f%n",
+                userAccount.getBalance());
+    }
+
+    public void performFeeCollection() {
+        requireLogin();
+
+        double amount = readAmount("Enter the fee amount: ");
+        userAccount.collectFee(amount);
+
+        System.out.printf("Fee collected. Balance: $%.2f%n",
+                userAccount.getBalance());
+    }
+
+    public void performInterestPayment() {
+        requireLogin();
+
+        double amount = readAmount("Enter the interest payment amount: ");
+        userAccount.addInterest(amount);
+
+        System.out.printf("Interest added. Balance: $%.2f%n",
+                userAccount.getBalance());
+    }
+
     private BankAccount selectAccount() {
-        System.out.println("Choose an account from 1 to " + user.getAccountNumber());
+        requireLogin();
+
+        System.out.println(
+                "Choose an account from 1 to " + user.getAccountNumber());
 
         int selection = getUserSelection(user.getAccountNumber());
+
+        // Look up accounts only within the logged-in customer's list.
         return user.getAccount(selection - 1);
     }
 
-    public void displayBalance() {
-        BankAccount selectedAccount = selectAccount();
+    private void performRegistration() {
+        System.out.print("Choose a username: ");
+        String username = keyboardInput.next();
 
-        System.out.println("Current balance: " + selectedAccount.getBalance());
-    }
-
-    public void performWithdrawal() {
-        double withdrawalAmount = -1;
-
-        while (withdrawalAmount <= 0) {
-            System.out.print("How much would you like to withdraw: ");
-            withdrawalAmount = keyboardInput.nextDouble();
-        }
+        System.out.print("Choose a password: ");
+        String password = keyboardInput.next();
 
         try {
-            userAccount.withdraw(withdrawalAmount);
+            loginService.registerUser(username, password);
+            System.out.println("Customer registered. You can now log in.");
         } catch (IllegalArgumentException e) {
-            System.out.println("Withdrawal must be positive and cannot exceed the current balance.");
+            System.out.println(e.getMessage());
         }
+    }
+
+    private void performLogin() {
+        loginService.logout();
+        user = null;
+        userAccount = null;
+
+        System.out.print("Username: ");
+        String username = keyboardInput.next();
+
+        System.out.print("Password: ");
+        String password = keyboardInput.next();
+
+        if (loginService.login(username, password)) {
+            user = loginService.getCurrentUser();
+            userAccount = user.getAccount(0);
+            System.out.println("Login successful.");
+        } else {
+            System.out.println("Invalid username or password.");
+        }
+    }
+
+    private void performLogout() {
+        loginService.logout();
+        user = null;
+        userAccount = null;
+
+        System.out.println("You have logged out.");
     }
 
     public void run() {
-        int selection = -1;
-        while (selection != EXIT_SELECTION) {
-            displayOptions();
-            selection = getUserSelection(MAX_SELECTION);
-            processInput(selection);
+        while (true) {
+            if (user == null) {
+                System.out.println("\nWelcome to the 237 Bank App!");
+                System.out.println("1. Log in");
+                System.out.println("2. Register a customer");
+                System.out.println("3. Exit");
+
+                int selection = getUserSelection(3);
+
+                switch (selection) {
+                    case 1:
+                        performLogin();
+                        break;
+                    case 2:
+                        performRegistration();
+                        break;
+                    case 3:
+                        return;
+                }
+            } else {
+                displayOptions();
+                int selection = getUserSelection(MAX_SELECTION);
+
+                if (selection == EXIT_SELECTION) {
+                    performLogout();
+                    return;
+                }
+
+                if (selection == LOGOUT_SELECTION) {
+                    performLogout();
+                } else {
+                    processInput(selection);
+                }
+            }
         }
     }
 
@@ -229,5 +333,4 @@ public class MainMenu {
         MainMenu bankApp = new MainMenu();
         bankApp.run();
     }
-
 }
