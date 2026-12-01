@@ -77,6 +77,9 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot transfer from a closed account.");
         }
+        if (destination.isClosed()) {
+            throw new IllegalStateException("Cannot transfer to a closed account.");
+        }
         if (amount <= 0) {
             throw new IllegalArgumentException("Transfer amount must be positive.");
         }

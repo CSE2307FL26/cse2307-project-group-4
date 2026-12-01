@@ -1,4 +1,5 @@
 package main;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +8,7 @@ public class BankUser {
     private String password;
     private boolean isAdmin;
     private List<BankAccount> accounts;
+    private BankAccount activeAccount;
 
     public BankUser() {
         this("default", "", false);
@@ -15,13 +17,14 @@ public class BankUser {
     public BankUser(String username, String password) {
         this(username, password, false);
     }
-    
+
     public BankUser(String username, String password, boolean isAdmin) {
         this.username = username;
         this.password = password;
         this.isAdmin = isAdmin;
         this.accounts = new ArrayList<>();
         this.accounts.add(new BankAccount());
+        this.activeAccount = accounts.get(0);
     }
 
     public boolean isAdmin() {
@@ -37,7 +40,7 @@ public class BankUser {
     }
 
     public boolean checkPassword(String inputPassword) {
-        return this.password.equals(inputPassword);
+        return password.equals(inputPassword);
     }
 
     public BankAccount createAccount() {
@@ -52,5 +55,30 @@ public class BankUser {
 
     public int getAccountNumber() {
         return accounts.size();
+    }
+
+    public BankAccount getActiveAccount() {
+        if (activeAccount != null && !activeAccount.isClosed()) {
+            return activeAccount;
+        }
+
+        for (BankAccount account : accounts) {
+            if (!account.isClosed()) {
+                activeAccount = account;
+                return activeAccount;
+            }
+        }
+
+        activeAccount = null;
+        return null;
+    }
+
+    public void setActiveAccount(BankAccount account) {
+        if (!accounts.contains(account) || account.isClosed()) {
+            throw new IllegalArgumentException(
+                    "Choose an open account that you own.");
+        }
+
+        activeAccount = account;
     }
 }
