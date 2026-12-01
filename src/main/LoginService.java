@@ -92,6 +92,18 @@ public class LoginService {
         }
     }
 
+    public BankUser getCustomerForAdministration(String username) {
+        requireAdministrator();
+
+        CustomerLogin customer = customers.get(username);
+
+        if (customer == null || customer.administrator) {
+            throw new IllegalArgumentException("Customer not found.");
+        }
+
+        return customer.user;
+    }
+
     public void logout() {
         currentLogin = null;
     }
@@ -101,8 +113,8 @@ public class LoginService {
                 password.toCharArray(), salt, 600_000, 256);
 
         try {
-            SecretKeyFactory factory =
-                    SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            SecretKeyFactory factory
+                    = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
             return factory.generateSecret(specification).getEncoded();
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(
@@ -113,6 +125,7 @@ public class LoginService {
     }
 
     private static class CustomerLogin {
+
         private final BankUser user;
         private final byte[] salt;
         private final byte[] passwordHash;
