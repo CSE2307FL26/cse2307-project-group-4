@@ -11,9 +11,20 @@ import javax.crypto.spec.PBEKeySpec;
 public class LoginService {
 
     private final Map<String, CustomerLogin> customers = new HashMap<>();
-    private BankUser currentUser;
+    private CustomerLogin currentLogin;
 
     public BankUser registerUser(String username, String password) {
+        return register(username, password, false);
+    }
+
+    // Called by trusted application setup, not public registration.
+    public BankUser registerAdministrator(String username, String password) {
+        return register(username, password, true);
+    }
+
+    private BankUser register(
+            String username, String password, boolean administrator) {
+
         if (username == null || username.isBlank()
                 || password == null || password.isBlank()) {
             throw new IllegalArgumentException(
@@ -32,14 +43,14 @@ public class LoginService {
         BankUser user = new BankUser();
 
         customers.put(username,
-                new CustomerLogin(user, salt, passwordHash));
+                new CustomerLogin(user, salt, passwordHash, administrator));
 
         return user;
     }
 
     public boolean login(String username, String password) {
-        // Never retain a previous customer's session after a login attempt.
-        currentUser = null;
+        // Clear the previous user and permissions before every attempt.
+        currentLogin = null;
 
         if (username == null || password == null) {
             return false;
@@ -57,21 +68,32 @@ public class LoginService {
             return false;
         }
 
-        currentUser = customer.user;
+        currentLogin = customer;
         return true;
     }
 
     public BankUser getCurrentUser() {
-        if (currentUser == null) {
+        if (currentLogin == null) {
             throw new IllegalStateException(
                     "You must log in before accessing accounts.");
         }
 
-        return currentUser;
+        return currentLogin.user;
+    }
+
+    public boolean isAdministrator() {
+        return currentLogin != null && currentLogin.administrator;
+    }
+
+    public void requireAdministrator() {
+        if (!isAdministrator()) {
+            throw new SecurityException(
+                    "Administrator access is required.");
+        }
     }
 
     public void logout() {
-        currentUser = null;
+        currentLogin = null;
     }
 
     private static byte[] hashPassword(String password, byte[] salt) {
@@ -94,12 +116,17 @@ public class LoginService {
         private final BankUser user;
         private final byte[] salt;
         private final byte[] passwordHash;
+        private final boolean administrator;
 
         private CustomerLogin(
-                BankUser user, byte[] salt, byte[] passwordHash) {
+                BankUser user,
+                byte[] salt,
+                byte[] passwordHash,
+                boolean administrator) {
             this.user = user;
             this.salt = salt;
             this.passwordHash = passwordHash;
+            this.administrator = administrator;
         }
     }
 }
