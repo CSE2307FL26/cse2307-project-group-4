@@ -2,8 +2,8 @@ package test;
 
 import main.BankAccount;
 import main.BankUser;
-import static org.junit.jupiter.api.Assertions.*;
-import org.junit.jupiter.api.Test;
+import static org.junit.Assert.*;
+import org.junit.Test;
 
 public class BankUserTest {
     @Test

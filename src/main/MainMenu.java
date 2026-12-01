@@ -8,11 +8,12 @@ public class MainMenu {
     private static final int EXIT_SELECTION = 11;
     private static final int MAX_SELECTION = 11;
 
+    private Bank bank;
     private BankUser user;
     private Scanner keyboardInput;
 
     public MainMenu() {
-        this.user = new BankUser();
+        this.bank = new Bank();
         this.keyboardInput = new Scanner(System.in);
     }
 
@@ -27,25 +28,54 @@ public class MainMenu {
         System.out.println("5. Create an additional account");
         System.out.println("6. Close an existing account");
         System.out.println("7. Transfer money");
-        System.out.println("8. Collect an account fee (administrator)");
-        System.out.println("9. Add an interest payment (administrator)");
-        System.out.println("10. Select active account");
-        System.out.println("11. Exit the app");
+
+        if (user.isAdmin()) {
+            System.out.println("8. Collect an account fee (administrator)");
+            System.out.println("9. Add an interest payment (administrator)");
+        }
+
+        int logoutSelection = getLogoutSelection();
+
+        System.out.println((logoutSelection - 1) + ". Select active account");
+        System.out.println(logoutSelection + ". Log out");
     }
 
     public int getUserSelection(int max) {
         int selection = -1;
         while (selection < 1 || selection > max) {
             System.out.print("Please make a selection: ");
-            selection = keyboardInput.nextInt();
+            if (keyboardInput.hasNextInt()) {
+                selection = keyboardInput.nextInt();
+            } else {
+                System.out.println("Please enter a valid number between 1 and " + max + ".");
+                keyboardInput.next();
+            }
         }
         return selection;
     }
 
+    private int getLogoutSelection() {
+        return user.isAdmin() ? EXIT_SELECTION : 9;
+    }
+
     public void processInput(int selection) {
+        int logoutSelection = getLogoutSelection();
+
+        if (selection == logoutSelection) {
+            return;
+        }
+
+        if (selection == logoutSelection - 1) {
+            performSelectAccount();
+            return;
+        }
+
         BankAccount account = user.getActiveAccount();
 
-        if (account == null && selection != 5 && selection != 10 && selection != EXIT_SELECTION) {
+        boolean requiresActiveAccount = selection == 1 || selection == 2
+                || selection == 4 || selection == 6 || selection == 7;
+
+        if (account == null && requiresActiveAccount) {
             System.out.println("No open accounts. Create an account first.");
             return;
         }
@@ -73,13 +103,14 @@ public class MainMenu {
                 performTransfer();
                 break;
             case 8:
-                performFeeCollection();
+                if (user.isAdmin()) {
+                    performFeeCollection();
+                }
                 break;
             case 9:
-                performInterestPayment();
-                break;
-            case 10:
-                performSelectAccount();
+                if (user.isAdmin()) {
+                    performInterestPayment();
+                }
                 break;
         }
     }
@@ -96,7 +127,10 @@ public class MainMenu {
     }
 
     public void performFeeCollection() {
-        BankAccount userAccount = user.getActiveAccount();
+        BankAccount targetAccount = selectCustomerAccount();
+        if (targetAccount == null) {
+            return;
+        }
 
         System.out.print("Enter the fee amount: ");
 
@@ -109,16 +143,19 @@ public class MainMenu {
         double amount = keyboardInput.nextDouble();
 
         try {
-            userAccount.collectFee(amount);
+            targetAccount.collectFee(amount);
             System.out.printf("Fee collected. Balance: $%.2f%n",
-                    userAccount.getBalance());
-        } catch (IllegalArgumentException e) {
+                    targetAccount.getBalance());
+        } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println(e.getMessage());
         }
     }
 
     public void performInterestPayment() {
-        BankAccount userAccount = user.getActiveAccount();
+        BankAccount targetAccount = selectCustomerAccount();
+        if (targetAccount == null) {
+            return;
+        }
 
         System.out.print("Enter the interest payment amount: ");
 
@@ -131,10 +168,10 @@ public class MainMenu {
         double amount = keyboardInput.nextDouble();
 
         try {
-            userAccount.addInterest(amount);
+            targetAccount.addInterest(amount);
             System.out.printf("Interest added. Balance: $%.2f%n",
-                    userAccount.getBalance());
-        } catch (IllegalArgumentException e) {
+                    targetAccount.getBalance());
+        } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println(e.getMessage());
         }
     }
@@ -293,13 +330,87 @@ public class MainMenu {
         }
     }
 
+    private BankAccount selectCustomerAccount() {
+        System.out.print("Enter customer username: ");
+        String targetUsername = keyboardInput.next();
+        BankUser targetUser = bank.getUser(targetUsername);
+
+        if (targetUser == null) {
+            System.out.println("Error: Customer not found.");
+            return null;
+        }
+
+        System.out.println("Choose an account from 1 to " + targetUser.getAccountNumber());
+        int selection = getUserSelection(targetUser.getAccountNumber());
+        return targetUser.getAccount(selection - 1);
+    }
+
     public void run() {
+        boolean running = true;
+        while (running) {
+            System.out.println("\n=== Welcome to the 237 Bank App ===");
+            System.out.println("1. Log in");
+            System.out.println("2. Register a new customer");
+            System.out.println("3. Exit the app");
+
+            int authChoice = getUserSelection(3);
+
+            if (authChoice == 1) {
+                if (handleLogin()) {
+                    runBankingMenu();
+                }
+            } else if (authChoice == 2) {
+                handleRegister();
+            } else if (authChoice == 3) {
+                running = false;
+                System.out.println("Goodbye!");
+            }
+        }
+    }
+
+    private boolean handleLogin() {
+        System.out.print("Enter username: ");
+        String username = keyboardInput.next();
+        System.out.print("Enter password: ");
+        String password = keyboardInput.next();
+
+        try {
+            this.user = bank.login(username, password);
+            System.out.println("Login successful! Welcome, " + username + ".");
+            return true;
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void handleRegister() {
+        System.out.print("Choose a username: ");
+        String username = keyboardInput.next();
+        System.out.print("Choose a password: ");
+        String password = keyboardInput.next();
+
+        try {
+            bank.register(username, password);
+            System.out.println("Registration successful! You can now log in.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void runBankingMenu() {
+        int logoutSelection = getLogoutSelection();
+        int maxSelection = user.isAdmin() ? MAX_SELECTION : logoutSelection;
         int selection = -1;
-        while (selection != EXIT_SELECTION) {
+    
+        while (selection != logoutSelection) {
             displayOptions();
-            selection = getUserSelection(MAX_SELECTION);
+            selection = getUserSelection(maxSelection);
             processInput(selection);
         }
+    
+        this.user = null;
+        System.out.println("You have been logged out.");
     }
 
     public static void main(String[] args) {
