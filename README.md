@@ -8,6 +8,43 @@ The 237 Bank Application is a java command-line banking system.
 
 Our application allows customers to manage bank accounts, make deposits and withdrawals of money, view their account balances, review transaction history, create additional accounts, transfer money, and close their accounts. We also created administrative actions for collecting account fees and interest payments.
 
+For iteration 2, we implemented the following user stories.
+
+Issue 19 - Customer Login and Account Access: Implemented customer registration and login functionality, allowing customers to access their own bank accounts. 
+
+Issue 20 - Administrator Login: Implemented administrator login functionality
+ and restricted fee collection and interest payments to administrator accounts.
+
+ Issue 23 - Active Account Selection: Customers can select which open account they want to use for banking operations instead of just their original account.
+
+ Issue 26 - Account Nicknames: Customers can give their accounts custom nicknames to make them easier to identify.
+
+ Issue 28 - Fees and Interest Transaction History: Added transaction records for successful fee collections and interest payments, including their type, amount, and timestamp.
+
+ Issue 29 - Incoming and outgoing transfer history: Updated transfers so the sending account records an outgoing transfer and the receiving account records an incoming transfer.
+
+ We also implemented customer logout, which allows users to return to the login menu.
+
+ Planned Improvements for Next Iteration
+
+ For our next iteration, we seek to continue improving the applications usability in various potential ways.
+
+
+Add persistent storage of accounts and histories between sessions.
+
+Improve seperation between customer and admin functionality
+
+Expand login and account/admin account creation. 
+
+
+In this iteration we still had two PRs under review, as it appears we had overlapping work. We will resolve this after iteration 2, and will better communicate and coordinate our work as we look forward to iteration 3.
+
+
+
+
+
+
+
 For iteration 1, we implemented the following user stories.
 
 Issue 1 - Withdraw Money: Customers can withdraw money from their active account. Withdrawals are validated to prevent taking more than their account balance.
