@@ -8,10 +8,11 @@ public class Bank {
 
     public Bank() {
         this.users = new HashMap<>();
+        this.users.put("admin", new BankUser("admin", "admin123", true));
     }
 
-    public Bank(Map<String, BankUser> existingUsers) {
-        this.users = existingUsers;
+    public BankUser getUser(String username) {
+        return users.get(username);
     }
 
     public BankUser register(String username, String password) {
