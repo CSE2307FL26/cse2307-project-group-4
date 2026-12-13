@@ -10,6 +10,7 @@ public class BankAccount {
     private boolean isClosed;
     private List<Transaction> transactions;
     private String nickname = "";
+    private Double lowBalanceThreshold = null;
 
     public BankAccount() {
         this.balance = 0;
@@ -125,5 +126,22 @@ public class BankAccount {
         }
 
         this.nickname = nickname.trim();
+    }
+    public void setLowBalanceThreshold(double threshold) {
+        if (!Double.isFinite(threshold) || threshold < 0) {
+            throw new IllegalArgumentException(
+                    "Low-balance threshold must be zero or greater.");
+        }
+
+        this.lowBalanceThreshold = threshold;
+    }
+
+    public void disableLowBalanceAlert() {
+        this.lowBalanceThreshold = null;
+    }
+
+    public boolean isLowBalance() {
+        return lowBalanceThreshold != null
+                && balance < lowBalanceThreshold;
     }
 }
