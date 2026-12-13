@@ -57,6 +57,18 @@ public class BankUser {
         return accounts.size();
     }
 
+    public double getTotalBalance() {
+        double total = 0;
+
+        for (BankAccount account : accounts) {
+            if (!account.isClosed()) {
+                total += account.getBalance();
+            }
+        }
+
+        return total;
+    }
+
     public BankAccount getActiveAccount() {
         if (activeAccount != null && !activeAccount.isClosed()) {
             return activeAccount;
