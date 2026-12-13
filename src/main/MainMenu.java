@@ -5,9 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-private static final int EXIT_SELECTION = 12;
-private static final int MAX_SELECTION = 12;
-    
+    private static final int EXIT_SELECTION = 12;
+    private static final int MAX_SELECTION = 12;
 
     private Bank bank;
     private BankUser user;
@@ -22,27 +21,29 @@ private static final int MAX_SELECTION = 12;
         this.accountMenu = new AccountMenu(keyboardInput, this::getUserSelection);
     }
 
-public void displayOptions() {
-    System.out.println("Welcome to the 237 Bank App!");
-    accountMenu.displayActiveAccount(user);
+    public void displayOptions() {
+        System.out.println("Welcome to the 237 Bank App!");
+        accountMenu.displayActiveAccount(user);
 
-    accountMenu.displayAccountOptions();
+        accountMenu.displayAccountOptions();
 
-    if (user.isAdmin()) {
-        System.out.println("8. Collect an account fee (administrator)");
-        System.out.println("9. Add an interest payment (administrator)");
+        if (user.isAdmin()) {
+            System.out.println("8. Collect an account fee (administrator)");
+            System.out.println("9. Add an interest payment (administrator)");
+        }
+
+        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        System.out.println(selectAccountOption + ". Select active account");
+        System.out.println((selectAccountOption + 1) + ". Rename an account");
+        if (!user.isAdmin()) {
+            System.out.println("10. Change password");
+        }
+        System.out.println(getLogoutSelection() + ". Log out");
     }
 
-    int logoutSelection = getLogoutSelection();
-
-    System.out.println((logoutSelection - 2) + ". Select active account");
-    System.out.println((logoutSelection - 1) + ". Rename an account");
-    System.out.println(logoutSelection + ". Log out");
-}
-
-private int getLogoutSelection() {
-    return user.isAdmin() ? EXIT_SELECTION : 10;
-}
+    private int getLogoutSelection() {
+        return user.isAdmin() ? EXIT_SELECTION : 11;
+    }
 
     public int getUserSelection(int max) {
         int selection = -1;
@@ -58,18 +59,17 @@ private int getLogoutSelection() {
         return selection;
     }
 
-
     public void processInput(int selection) {
-        int logout = getLogoutSelection();
-        if (selection == logout - 2) {
+        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        if (selection == selectAccountOption) {
             accountMenu.performSelectAccount(user);
             return;
         }
-        if (selection == logout - 1) {
+        if (selection == selectAccountOption + 1) {
             accountMenu.performRenameAccount(user);
             return;
         }
-    
+
         boolean needsActiveAccount = selection == 1 || selection == 2
                 || selection == 4 || selection == 6 || selection == 7;
         if (needsActiveAccount && user.getActiveAccount() == null) {
@@ -78,7 +78,7 @@ private int getLogoutSelection() {
         }
         performBankingAction(selection);
     }
-    
+
     private void performBankingAction(int selection) {
         switch (selection) {
             case 1:
@@ -97,18 +97,20 @@ private int getLogoutSelection() {
                 performAccountOrAdminAction(selection);
         }
     }
-    
+
     private void performAccountOrAdminAction(int selection) {
         if (selection == 5) {
             performCreateAccount();
         } else if (selection == 6) {
-            performCloseAccount();
+            accountMenu.performCloseAccount(user);
         } else if (selection == 7) {
             performTransfer();
         } else if (selection == 8 && user.isAdmin()) {
             adminMenu.performFeeCollection();
         } else if (selection == 9 && user.isAdmin()) {
             adminMenu.performInterestPayment();
+        } else if (selection == 10 && !user.isAdmin()) {
+            performChangePassword();
         }
     }
 
@@ -121,7 +123,7 @@ private int getLogoutSelection() {
                 System.out.println("Please enter a number.");
                 continue;
             }
-    
+
             double amount = keyboardInput.nextDouble();
             if (Double.isFinite(amount) && amount > 0) {
                 account.deposit(amount);
@@ -131,16 +133,30 @@ private int getLogoutSelection() {
         }
     }
 
+    private void performChangePassword() {
+        System.out.print("Enter your current password: ");
+        String currentPassword = keyboardInput.next();
+        System.out.print("Enter your new password: ");
+        String newPassword = keyboardInput.next();
+
+        try {
+            user.changePassword(currentPassword, newPassword);
+            System.out.println("Password changed successfully.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
     public void performTransfer() {
         if (user.getAccountNumber() < 2) {
             System.out.println("Error: You need at least two accounts to make a transfer.");
             return;
         }
-    
+
         double amount = readTransferAmount();
         BankAccount source = user.getActiveAccount();
         BankAccount destination = accountMenu.selectTransferDestination(user);
-    
+
         try {
             source.transfer(amount, destination);
             System.out.println("Transfer successful. Your new balance: $" + source.getBalance());
@@ -148,7 +164,7 @@ private int getLogoutSelection() {
             System.out.println("Error: " + e.getMessage());
         }
     }
-    
+
     private double readTransferAmount() {
         double amount = -1;
         while (amount < 0) {
@@ -156,12 +172,6 @@ private int getLogoutSelection() {
             amount = keyboardInput.nextDouble();
         }
         return amount;
-    }
-
-    public void performCloseAccount() {
-        BankAccount userAccount = user.getActiveAccount();
-        userAccount.close();
-        System.out.println("Account successfully closed.");
     }
 
     public void performCreateAccount() {
@@ -263,13 +273,13 @@ private int getLogoutSelection() {
         int logoutSelection = getLogoutSelection();
         int maxSelection = user.isAdmin() ? MAX_SELECTION : logoutSelection;
         int selection = -1;
-    
+
         while (selection != logoutSelection) {
             displayOptions();
             selection = getUserSelection(maxSelection);
             processInput(selection);
         }
-    
+
         this.user = null;
         System.out.println("You have been logged out.");
     }

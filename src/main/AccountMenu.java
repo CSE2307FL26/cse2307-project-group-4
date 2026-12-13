@@ -116,6 +116,12 @@ public BankAccount selectTransferDestination(BankUser user) {
     return readAccount(user, "Choose the destination account number:");
 }
 
+public void performCloseAccount(BankUser user) {
+    BankAccount userAccount = user.getActiveAccount();
+    userAccount.close();
+    System.out.println("Account successfully closed.");
+}
+
 public void displayAccountOptions() {
     System.out.println("1. Make a deposit");
     System.out.println("2. Make a withdrawal");
