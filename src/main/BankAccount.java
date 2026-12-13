@@ -20,7 +20,7 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot deposit into a closed account.");
         }
-        if (amount > 0) {
+        if (Double.isFinite(amount) && amount > 0) {
             this.balance += amount;
             transactions.add(new Transaction("Deposit", amount));
         } else {
@@ -76,12 +76,21 @@ public class BankAccount {
     }
 
     public void transfer(double amount, BankAccount destination) {
+        validateTransfer(amount, destination);
+    
+        this.balance -= amount;
+        destination.balance += amount;
+    
+        this.transactions.add(new Transaction("Outgoing Transfer", amount));
+        destination.transactions.add(new Transaction("Incoming Transfer", amount));
+    }
+    
+    private void validateTransfer(double amount, BankAccount destination) {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot transfer from a closed account.");
         }
         if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException(
-                    "Transfer amount must be positive and finite.");
+            throw new IllegalArgumentException("Transfer amount must be positive and finite.");
         }
         if (destination == null || destination.isClosed()) {
             throw new IllegalArgumentException("Destination account is invalid or closed.");
@@ -92,12 +101,6 @@ public class BankAccount {
         if (amount > this.balance) {
             throw new IllegalArgumentException("Insufficient funds for transfer.");
         }
-
-        this.balance -= amount;
-        destination.balance += amount;
-
-        this.transactions.add(new Transaction("Outgoing Transfer", amount));
-        destination.transactions.add(new Transaction("Incoming Transfer", amount));
     }
 
     public void close() {
