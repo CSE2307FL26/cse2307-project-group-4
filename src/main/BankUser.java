@@ -43,6 +43,18 @@ public class BankUser {
         return password.equals(inputPassword);
     }
 
+    public void changePassword(String currentPassword, String newPassword) {
+        if (!checkPassword(currentPassword)) {
+            throw new IllegalArgumentException("Current password is incorrect.");
+        }
+
+        if (newPassword == null || newPassword.trim().isEmpty()) {
+            throw new IllegalArgumentException("New password cannot be blank.");
+        }
+
+        this.password = newPassword;
+    }
+
     public BankAccount createAccount() {
         BankAccount newAccount = new BankAccount();
         accounts.add(newAccount);

@@ -123,22 +123,27 @@ public class AccountMenu {
         System.out.println("7. Transfer money");
     }
 
-public void performSetSavingsGoal(BankUser user) {
-    BankAccount account = selectAccount(user);
-    System.out.print("Enter the savings goal amount: ");
-    if (!keyboardInput.hasNextDouble()) {
-        keyboardInput.next();
-        System.out.println("Please enter a number.");
-        return;
+    public void performCloseAccount(BankUser user) {
+        BankAccount account = user.getActiveAccount();
+        account.close();
+        System.out.println("Account successfully closed.");
     }
 
-    double amount = keyboardInput.nextDouble();
-    try {
-        account.setSavingsGoal(amount);
-        System.out.printf("Savings goal set to $%.2f%n", account.getSavingsGoal());
-    } catch (IllegalArgumentException e) {
-        System.out.println(e.getMessage());
-    }
-}
+    public void performSetSavingsGoal(BankUser user) {
+        BankAccount account = selectAccount(user);
+        System.out.print("Enter the savings goal amount: ");
+        if (!keyboardInput.hasNextDouble()) {
+            keyboardInput.next();
+            System.out.println("Please enter a number.");
+            return;
+        }
 
+        double amount = keyboardInput.nextDouble();
+        try {
+            account.setSavingsGoal(amount);
+            System.out.printf("Savings goal set to $%.2f%n", account.getSavingsGoal());
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
 }

@@ -31,17 +31,18 @@ public class MainMenu {
             System.out.println("8. Collect an account fee (administrator)");
             System.out.println("9. Add an interest payment (administrator)");
         }
-
-        int logoutSelection = getLogoutSelection();
-
-        System.out.println((logoutSelection - 3) + ". Select active account");
-        System.out.println((logoutSelection - 2) + ". Rename an account");
-        System.out.println((logoutSelection - 1) + ". Set a savings goal");
-        System.out.println(logoutSelection + ". Log out");
+        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        System.out.println(selectAccountOption + ". Select active account");
+        System.out.println((selectAccountOption + 1) + ". Rename an account");
+        System.out.println((selectAccountOption + 2) + ". Set a savings goal");
+        if (!user.isAdmin()) {
+          System.out.println("11. Change password");
+        }
+        System.out.println(getLogoutSelection() + ". Log out");
     }
 
     private int getLogoutSelection() {
-        return user.isAdmin() ? EXIT_SELECTION : 11;
+        return user.isAdmin() ? EXIT_SELECTION : 12;
     }
 
     public int getUserSelection(int max) {
@@ -59,12 +60,12 @@ public class MainMenu {
     }
 
     public void processInput(int selection) {
-        int logout = getLogoutSelection();
-        if (selection == logout - 3) {
+        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        if (selection == selectAccountOption) {
             accountMenu.performSelectAccount(user);
             return;
         }
-        if (selection == logout - 2) {
+        if (selection == selectAccountOption + 1) {
             accountMenu.performRenameAccount(user);
             return;
         }
@@ -101,15 +102,17 @@ public class MainMenu {
         if (selection == 5) {
             performCreateAccount();
         } else if (selection == 6) {
-            performCloseAccount();
+            accountMenu.performCloseAccount(user);
         } else if (selection == 7) {
             performTransfer();
         } else if (selection == 8 && user.isAdmin()) {
             adminMenu.performFeeCollection();
         } else if (selection == 9 && user.isAdmin()) {
             adminMenu.performInterestPayment();
-        } else if (selection == getLogoutSelection() - 1) {
+        } else if (selection == (user.isAdmin() ? 12 : 10)) {
             accountMenu.performSetSavingsGoal(user);
+        } else if (selection == 11 && !user.isAdmin()) {
+            performChangePassword();
         }
     }
 
@@ -129,6 +132,20 @@ public class MainMenu {
                 return;
             }
             System.out.println("Deposit must be a positive, finite amount.");
+        }
+    }
+
+    private void performChangePassword() {
+        System.out.print("Enter your current password: ");
+        String currentPassword = keyboardInput.next();
+        System.out.print("Enter your new password: ");
+        String newPassword = keyboardInput.next();
+
+        try {
+            user.changePassword(currentPassword, newPassword);
+            System.out.println("Password changed successfully.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
         }
     }
 
@@ -157,12 +174,6 @@ public class MainMenu {
             amount = keyboardInput.nextDouble();
         }
         return amount;
-    }
-
-    public void performCloseAccount() {
-        BankAccount userAccount = user.getActiveAccount();
-        userAccount.close();
-        System.out.println("Account successfully closed.");
     }
 
     public void performCreateAccount() {
