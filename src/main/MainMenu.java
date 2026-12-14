@@ -127,7 +127,6 @@ public class MainMenu {
         BankAccount account = user.getActiveAccount();
         while (true) {
             System.out.print("How much would you like to deposit: ");
-
             if (!keyboardInput.hasNextDouble()) {
                 keyboardInput.next();
                 System.out.println("Please enter a number.");
@@ -159,7 +158,8 @@ public class MainMenu {
 
     public void performTransfer() {
         if (user.getAccountNumber() < 2) {
-            System.out.println("Error: You need at least two accounts to make a transfer.");
+            System.out.println(
+                    "Error: You need at least two accounts to make a transfer.");
             return;
         }
 
@@ -215,14 +215,21 @@ public class MainMenu {
     }
 
     public void displayBalance() {
+        System.out.println("1. View individual account balance");
+        System.out.println("2. View total balance across all open accounts");
+        if (getUserSelection(2) == 2) {
+            System.out.printf("Total balance across all open accounts: $%.2f%n",
+                user.getTotalBalance());
+            return;
+        }
+
         BankAccount account = accountMenu.selectAccount(user);
         double balance = account.getBalance();
         double goal = account.getSavingsGoal();
-    
-        System.out.println("Current balance: " + balance);
+        System.out.printf("Current balance: $%.2f%n", balance);
         if (goal > 0) {
             System.out.printf("Savings goal: $%.2f of $%.2f saved (%.1f%%)%n",
-                    balance, goal, account.getSavingsGoalProgressPercent());
+                balance, goal, account.getSavingsGoalProgressPercent());
         }
         AccountMenu.displayLowBalanceWarning(account);
     }
@@ -253,8 +260,8 @@ public class MainMenu {
             System.out.println("1. Log in");
             System.out.println("2. Register a new customer");
             System.out.println("3. Exit the app");
-
             int selection = getUserSelection(3);
+
             if (selection == 3) {
                 System.out.println("Goodbye!");
                 return;
