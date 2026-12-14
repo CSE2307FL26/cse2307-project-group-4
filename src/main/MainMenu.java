@@ -132,18 +132,44 @@ private int getLogoutSelection() {
     }
 
     public void performTransfer() {
+        System.out.println("1. Transfer between my own accounts");
+        System.out.println("2. Transfer to another customer");
+        int choice = getUserSelection(2);
+
+        if (choice == 1) {
+            performInternalTransfer();
+        } else {
+            performExternalTransfer();
+        }
+    }
+
+    private void performInternalTransfer() {
         if (user.getAccountNumber() < 2) {
-            System.out.println("Error: You need at least two accounts to make a transfer.");
+            System.out.println("Error: You need at least two accounts to make an internal transfer.");
             return;
         }
-    
+
         double amount = readTransferAmount();
         BankAccount source = user.getActiveAccount();
         BankAccount destination = accountMenu.selectTransferDestination(user);
-    
+
         try {
             source.transfer(amount, destination);
             System.out.println("Transfer successful. Your new balance: $" + source.getBalance());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private void performExternalTransfer() {
+        System.out.print("Enter recipient username: ");
+        String recipientUsername = keyboardInput.next();
+        double amount = readTransferAmount();
+
+        try {
+            bank.transferToUser(user, recipientUsername, amount);
+            System.out.println("Transfer to " + recipientUsername + " successful. Your new balance: $"
+                    + user.getActiveAccount().getBalance());
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Error: " + e.getMessage());
         }
