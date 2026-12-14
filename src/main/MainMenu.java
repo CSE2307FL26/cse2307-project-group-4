@@ -5,8 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 12;
-    private static final int MAX_SELECTION = 12;
+    private static final int EXIT_SELECTION = 13;
+    private static final int MAX_SELECTION = 13;
 
     private Bank bank;
     private BankUser user;
@@ -28,23 +28,23 @@ public class MainMenu {
         accountMenu.displayActiveAccount(user);
 
         accountMenu.displayAccountOptions();
-
         if (user.isAdmin()) {
-            System.out.println("8. Collect an account fee (administrator)");
-            System.out.println("9. Add an interest payment (administrator)");
-            System.out.println("10. Select active account");
-            System.out.println("11. Rename an account");
-        } else {
-            System.out.println("8. Select active account");
-            System.out.println("9. Rename an account");
-            System.out.println("10. Manage low-balance alerts");
+          System.out.println("8. Collect an account fee (administrator)");
+          System.out.println("9. Add an interest payment (administrator)");
         }
-
+        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        System.out.println(selectAccountOption + ". Select active account");
+        System.out.println((selectAccountOption + 1) + ". Rename an account");
+        System.out.println((selectAccountOption + 2) + ". Set a savings goal");
+        if (!user.isAdmin()) {
+          System.out.println("11. Change password");
+          System.out.println("12. Manage low-balance alerts");
+        }
         System.out.println(getLogoutSelection() + ". Log out");
-    }
+     }
 
     private int getLogoutSelection() {
-        return user.isAdmin() ? EXIT_SELECTION : 11;
+        return user.isAdmin() ? EXIT_SELECTION : 13;
     }
 
     public int getUserSelection(int max) {
@@ -67,31 +67,20 @@ public class MainMenu {
 
     public void processInput(int selection) {
         int selectAccountOption = user.isAdmin() ? 10 : 8;
-        int renameAccountOption = user.isAdmin() ? 11 : 9;
-
         if (selection == selectAccountOption) {
             accountMenu.performSelectAccount(user);
             return;
         }
-
-        if (selection == renameAccountOption) {
+        if (selection == selectAccountOption + 1) {
             accountMenu.performRenameAccount(user);
             return;
         }
-
-        if (selection == 10 && !user.isAdmin()) {
-            accountMenu.performManageLowBalanceAlert(user);
-            return;
-        }
-
         boolean needsActiveAccount = selection == 1 || selection == 2
                 || selection == 4 || selection == 6 || selection == 7;
-
         if (needsActiveAccount && user.getActiveAccount() == null) {
             System.out.println("No open accounts. Create an account first.");
             return;
         }
-
         performBankingAction(selection);
     }
 
@@ -118,19 +107,24 @@ public class MainMenu {
         if (selection == 5) {
             performCreateAccount();
         } else if (selection == 6) {
-            performCloseAccount();
+            accountMenu.performCloseAccount(user);
         } else if (selection == 7) {
             performTransfer();
         } else if (selection == 8 && user.isAdmin()) {
             adminMenu.performFeeCollection();
         } else if (selection == 9 && user.isAdmin()) {
             adminMenu.performInterestPayment();
+        } else if (selection == (user.isAdmin() ? 12 : 10)) {
+            accountMenu.performSetSavingsGoal(user);
+        } else if (selection == 11 && !user.isAdmin()) {
+            performChangePassword();
+        } else if (selection == 12 && !user.isAdmin()) {
+            accountMenu.performManageLowBalanceAlert(user);
         }
     }
 
     public void performDeposit() {
         BankAccount account = user.getActiveAccount();
-
         while (true) {
             System.out.print("How much would you like to deposit: ");
 
@@ -139,48 +133,44 @@ public class MainMenu {
                 System.out.println("Please enter a number.");
                 continue;
             }
-
             double amount = keyboardInput.nextDouble();
-
             if (Double.isFinite(amount) && amount > 0) {
                 account.deposit(amount);
                 AccountMenu.displayLowBalanceWarning(account);
                 return;
             }
-
             System.out.println("Deposit must be a positive, finite amount.");
+        }
+    }
+
+    private void performChangePassword() {
+        System.out.print("Enter your current password: ");
+        String currentPassword = keyboardInput.next();
+        System.out.print("Enter your new password: ");
+        String newPassword = keyboardInput.next();
+
+        try {
+            user.changePassword(currentPassword, newPassword);
+            System.out.println("Password changed successfully.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
         }
     }
 
     public void performTransfer() {
         if (user.getAccountNumber() < 2) {
-            System.out.println(
-                    "Error: You need at least two accounts to make a transfer.");
+            System.out.println("Error: You need at least two accounts to make a transfer.");
             return;
         }
 
         double amount = readTransferAmount();
         BankAccount source = user.getActiveAccount();
-        BankAccount destination =
-                accountMenu.selectTransferDestination(user);
+        BankAccount destination = accountMenu.selectTransferDestination(user);
 
         try {
             source.transfer(amount, destination);
-
-            System.out.println(
-                    "Transfer successful. Your new balance: $"
-                    + source.getBalance());
-
-            if (source.isLowBalance()) {
-                System.out.print("Source account: ");
-                AccountMenu.displayLowBalanceWarning(source);
-            }
-
-            if (destination.isLowBalance()) {
-                System.out.print("Destination account: ");
-                AccountMenu.displayLowBalanceWarning(destination);
-            }
-
+            System.out.println("Transfer successful. Your new balance: $" + source.getBalance());
+            AccountMenu.displayTransferWarnings(source, destination);
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Error: " + e.getMessage());
         }
@@ -195,12 +185,6 @@ public class MainMenu {
         }
 
         return amount;
-    }
-
-    public void performCloseAccount() {
-        BankAccount userAccount = user.getActiveAccount();
-        userAccount.close();
-        System.out.println("Account successfully closed.");
     }
 
     public void performCreateAccount() {
@@ -231,12 +215,16 @@ public class MainMenu {
     }
 
     public void displayBalance() {
-        BankAccount selectedAccount = accountMenu.selectAccount(user);
-
-        System.out.println(
-                "Current balance: " + selectedAccount.getBalance());
-
-        AccountMenu.displayLowBalanceWarning(selectedAccount);
+        BankAccount account = accountMenu.selectAccount(user);
+        double balance = account.getBalance();
+        double goal = account.getSavingsGoal();
+    
+        System.out.println("Current balance: " + balance);
+        if (goal > 0) {
+            System.out.printf("Savings goal: $%.2f of $%.2f saved (%.1f%%)%n",
+                    balance, goal, account.getSavingsGoalProgressPercent());
+        }
+        AccountMenu.displayLowBalanceWarning(account);
     }
 
     public void performWithdrawal() {
@@ -267,12 +255,10 @@ public class MainMenu {
             System.out.println("3. Exit the app");
 
             int selection = getUserSelection(3);
-
             if (selection == 3) {
                 System.out.println("Goodbye!");
                 return;
             }
-
             if (selection == 2) {
                 handleRegister();
             } else if (handleLogin()) {

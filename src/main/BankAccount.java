@@ -11,6 +11,7 @@ public class BankAccount {
     private List<Transaction> transactions;
     private String nickname = "";
     private Double lowBalanceThreshold = null;
+    private double savingsGoal = 0.0;
 
     public BankAccount() {
         this.balance = 0;
@@ -127,6 +128,7 @@ public class BankAccount {
 
         this.nickname = nickname.trim();
     }
+  
     public void setLowBalanceThreshold(double threshold) {
         if (!Double.isFinite(threshold) || threshold < 0) {
             throw new IllegalArgumentException(
@@ -143,5 +145,25 @@ public class BankAccount {
     public boolean isLowBalance() {
         return lowBalanceThreshold != null
                 && balance < lowBalanceThreshold;
+    }
+
+    public double getSavingsGoal() {
+        return savingsGoal;
+    }
+    
+    public void setSavingsGoal(double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Savings goal must be a positive, finite amount.");
+        }
+    
+        savingsGoal = amount;
+    }
+    
+    public double getSavingsGoalProgressPercent() {
+        if (savingsGoal == 0.0) {
+            return 0.0;
+        }
+    
+        return (balance / savingsGoal) * 100.0;
     }
 }
