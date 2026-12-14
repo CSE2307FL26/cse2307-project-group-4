@@ -5,8 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 12;
-    private static final int MAX_SELECTION = 12;
+    private static final int EXIT_SELECTION = 13;
+    private static final int MAX_SELECTION = 13;
 
     private Bank bank;
     private BankUser user;
@@ -31,18 +31,18 @@ public class MainMenu {
             System.out.println("8. Collect an account fee (administrator)");
             System.out.println("9. Add an interest payment (administrator)");
         }
-
         int selectAccountOption = user.isAdmin() ? 10 : 8;
         System.out.println(selectAccountOption + ". Select active account");
         System.out.println((selectAccountOption + 1) + ". Rename an account");
+        System.out.println((selectAccountOption + 2) + ". Set a savings goal");
         if (!user.isAdmin()) {
-            System.out.println("10. Change password");
+          System.out.println("11. Change password");
         }
         System.out.println(getLogoutSelection() + ". Log out");
     }
 
     private int getLogoutSelection() {
-        return user.isAdmin() ? EXIT_SELECTION : 11;
+        return user.isAdmin() ? EXIT_SELECTION : 12;
     }
 
     public int getUserSelection(int max) {
@@ -109,7 +109,9 @@ public class MainMenu {
             adminMenu.performFeeCollection();
         } else if (selection == 9 && user.isAdmin()) {
             adminMenu.performInterestPayment();
-        } else if (selection == 10 && !user.isAdmin()) {
+        } else if (selection == (user.isAdmin() ? 12 : 10)) {
+            accountMenu.performSetSavingsGoal(user);
+        } else if (selection == 11 && !user.isAdmin()) {
             performChangePassword();
         }
     }
@@ -199,9 +201,15 @@ public class MainMenu {
     }
 
     public void displayBalance() {
-        BankAccount selectedAccount = accountMenu.selectAccount(user);
-
-        System.out.println("Current balance: " + selectedAccount.getBalance());
+        BankAccount account = accountMenu.selectAccount(user);
+        double balance = account.getBalance();
+        double goal = account.getSavingsGoal();
+    
+        System.out.println("Current balance: " + balance);
+        if (goal > 0) {
+            System.out.printf("Savings goal: $%.2f of $%.2f saved (%.1f%%)%n",
+                    balance, goal, account.getSavingsGoalProgressPercent());
+        }
     }
 
     public void performWithdrawal() {
