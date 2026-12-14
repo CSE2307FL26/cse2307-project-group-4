@@ -23,11 +23,11 @@ public class AccountMenu {
 
     public void performRenameAccount(BankUser user) {
         BankAccount account = selectAccount(user);
-    
+
         keyboardInput.nextLine();
         System.out.print("Enter the account nickname: ");
         String nickname = keyboardInput.nextLine();
-    
+
         try {
             account.setNickname(nickname);
             System.out.println("Account nickname: " + account.getNickname());
@@ -38,15 +38,13 @@ public class AccountMenu {
 
     public void performSelectAccount(BankUser user) {
         displayOpenAccounts(user);
-    
-        
-    
+
         if (user.getActiveAccount() == null) {
             return;
         }
-    
+
         BankAccount selectedAccount = readAccount(user, "Choose an acount number: ");
-    
+
         try {
             user.setActiveAccount(selectedAccount);
             System.out.println("Active account updated.");
@@ -57,15 +55,15 @@ public class AccountMenu {
 
     public void displayActiveAccount(BankUser user) {
         BankAccount activeAccount = user.getActiveAccount();
-    
+
         if (activeAccount == null) {
             System.out.println("Active account: None");
             return;
         }
-    
+
         for (int i = 0; i < user.getAccountNumber(); i++) {
             BankAccount account = user.getAccount(i);
-    
+
             if (account == activeAccount) {
                 System.out.println(
                         "Active account: " + getAccountLabel(account, i));
@@ -80,7 +78,7 @@ public class AccountMenu {
             System.out.println("No open accounts.");
             return;
         }
-    
+
         for (int i = 0; i < user.getAccountNumber(); i++) {
             BankAccount account = user.getAccount(i);
             if (!account.isClosed()) {
@@ -96,34 +94,51 @@ public class AccountMenu {
     private String getAccountLabel(BankAccount account, int index) {
         String label = "Account " + (index + 1);
         String nickname = account.getNickname();
-    
+
         if (!nickname.isEmpty()) {
             label += " (" + nickname + ")";
         }
-    
+
         return label;
     }
 
+    private BankAccount readAccount(BankUser user, String prompt) {
+        System.out.println(prompt);
+        int selection = readSelection.applyAsInt(user.getAccountNumber());
+        return user.getAccount(selection - 1);
+    }
 
-private BankAccount readAccount(BankUser user, String prompt) {
-    System.out.println(prompt);
-    int selection = readSelection.applyAsInt(user.getAccountNumber());
-    return user.getAccount(selection - 1);
-}
+    public BankAccount selectTransferDestination(BankUser user) {
+        displayOpenAccounts(user);
+        return readAccount(user, "Choose the destination account number:");
+    }
 
-public BankAccount selectTransferDestination(BankUser user) {
-    displayOpenAccounts(user);
-    return readAccount(user, "Choose the destination account number:");
-}
+    public void displayAccountOptions() {
+        System.out.println("1. Make a deposit");
+        System.out.println("2. Make a withdrawal");
+        System.out.println("3. Check account balance");
+        System.out.println("4. View transaction history");
+        System.out.println("5. Create an additional account");
+        System.out.println("6. Close an existing account");
+        System.out.println("7. Transfer money");
+    }
 
-public void displayAccountOptions() {
-    System.out.println("1. Make a deposit");
-    System.out.println("2. Make a withdrawal");
-    System.out.println("3. Check account balance");
-    System.out.println("4. View transaction history");
-    System.out.println("5. Create an additional account");
-    System.out.println("6. Close an existing account");
-    System.out.println("7. Transfer money");
+public void performSetSavingsGoal(BankUser user) {
+    BankAccount account = selectAccount(user);
+    System.out.print("Enter the savings goal amount: ");
+    if (!keyboardInput.hasNextDouble()) {
+        keyboardInput.next();
+        System.out.println("Please enter a number.");
+        return;
+    }
+
+    double amount = keyboardInput.nextDouble();
+    try {
+        account.setSavingsGoal(amount);
+        System.out.printf("Savings goal set to $%.2f%n", account.getSavingsGoal());
+    } catch (IllegalArgumentException e) {
+        System.out.println(e.getMessage());
+    }
 }
 
 }
