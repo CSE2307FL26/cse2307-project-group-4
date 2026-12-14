@@ -3,6 +3,7 @@ package main;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.time.LocalDate;
 
 public class BankAccount {
 
@@ -114,6 +115,28 @@ public class BankAccount {
     public List<Transaction> getTransactionHistory() {
         return Collections.unmodifiableList(transactions);
     }
+
+    public List<Transaction> getTransactionsByDate(LocalDate startDate, LocalDate endDate) {
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException(
+                "Start date cannot be after end date.");
+            }
+            List<Transaction> filtered = new ArrayList<>();
+
+            for (Transaction transaction : transactions) {
+                LocalDate transactionDate = 
+                    transaction.getTimestamp().toLocalDate();
+
+                    if (!transactionDate.isBefore(startDate)
+                        && !transactionDate.isAfter(endDate)) {
+                    filtered.add(transaction);
+                }
+            }
+
+            return Collections.unmodifiableList(filtered);
+    }
+    
+    
 
     public String getNickname() {
         return nickname;

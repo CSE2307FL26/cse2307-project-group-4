@@ -2,6 +2,8 @@ package main;
 
 import java.util.List;
 import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 
 public class MainMenu {
 
@@ -187,6 +189,41 @@ private int getLogoutSelection() {
             System.out.println(transaction);
         }
     }
+
+    public void viewTransactionsByDate() {
+    System.out.print("Enter start date (YYYY-MM-DD): ");
+    String start = keyboardInput.next();
+
+    System.out.print("Enter end date (YYYY-MM-DD): ");
+    String end = keyboardInput.next();
+
+    try {
+        LocalDate startDate = LocalDate.parse(start);
+        LocalDate endDate = LocalDate.parse(end);
+
+        BankAccount userAccount = user.getActiveAccount();
+
+        List<Transaction> history =
+                userAccount.getTransactionsByDate(startDate, endDate);
+
+        System.out.println("Transactions from " + startDate
+                + " to " + endDate + ":");
+
+        if (history.isEmpty()) {
+            System.out.println("No transactions found.");
+            return;
+        }
+
+        for (Transaction transaction : history) {
+            System.out.println(transaction);
+        }
+
+    } catch (DateTimeParseException e) {
+        System.out.println("Invalid date. Please use YYYY-MM-DD.");
+    } catch (IllegalArgumentException e) {
+        System.out.println(e.getMessage());
+    }
+}
 
     public void displayBalance() {
         BankAccount selectedAccount = accountMenu.selectAccount(user);
