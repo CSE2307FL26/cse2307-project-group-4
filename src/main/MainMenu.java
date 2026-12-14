@@ -5,8 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-private static final int EXIT_SELECTION = 12;
-private static final int MAX_SELECTION = 12;
+private static final int EXIT_SELECTION = 14;
+private static final int MAX_SELECTION = 14;
     
 
     private Bank bank;
@@ -31,6 +31,8 @@ public void displayOptions() {
     if (user.isAdmin()) {
         System.out.println("8. Collect an account fee (administrator)");
         System.out.println("9. Add an interest payment (administrator)");
+        System.out.println("10. Freeze an account (administrator)");
+        System.out.println("11. Unfreeze an account (administrator)");
     }
 
     int logoutSelection = getLogoutSelection();
@@ -109,6 +111,10 @@ private int getLogoutSelection() {
             adminMenu.performFeeCollection();
         } else if (selection == 9 && user.isAdmin()) {
             adminMenu.performInterestPayment();
+        } else if (selection == 10 && user.isAdmin()) {
+            adminMenu.performFreezeAccount();
+        } else if (selection == 11 && user.isAdmin()) {
+            adminMenu.performUnfreezeAccount();
         }
     }
 
@@ -207,6 +213,8 @@ private int getLogoutSelection() {
             userAccount.withdraw(withdrawalAmount);
         } catch (IllegalArgumentException e) {
             System.out.println("Withdrawal must be positive and cannot exceed the current balance.");
+        } catch (IllegalStateException e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 

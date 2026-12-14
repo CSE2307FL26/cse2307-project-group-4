@@ -5,6 +5,7 @@ import main.Transaction;
 import java.util.List;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
@@ -522,5 +523,63 @@ public class BankAccountTest {
 
         assertEquals(100.0, account.getBalance(), 0.01);
         assertEquals(1, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testAccountStartsUnfrozen() {
+        BankAccount account = new BankAccount();
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAndUnfreezeAccount() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+        assertTrue(account.isFrozen());
+
+        account.unfreeze();
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFrozenAccountBlocksWithdrawal() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+
+        assertThrows(IllegalStateException.class, () -> account.withdraw(50));
+        assertEquals(100.0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testFrozenAccountBlocksTransfer() {
+        BankAccount source = new BankAccount();
+        BankAccount dest = new BankAccount();
+        source.deposit(100);
+        source.freeze();
+
+        assertThrows(IllegalStateException.class, () -> source.transfer(50, dest));
+        assertEquals(100.0, source.getBalance(), 0.01);
+        assertEquals(0.0, dest.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testFrozenAccountStillAllowsDepositsAndBalanceCheck() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+
+        account.deposit(75);
+        assertEquals(75.0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testUnfrozenAccountAllowsWithdrawalAgain() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        account.unfreeze();
+
+        account.withdraw(40);
+        assertEquals(60.0, account.getBalance(), 0.01);
     }
 }

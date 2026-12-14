@@ -70,4 +70,26 @@ public class AdminMenu {
         System.out.println("Choose an account from 1 to " + count);
         return customer.getAccount(readSelection.applyAsInt(count) - 1);
     }
+
+    public void performFreezeAccount() {
+        BankAccount account = selectCustomerAccount();
+        if (account == null)
+            return;
+
+        try {
+            account.freeze();
+            System.out.println("Account has been frozen.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    public void performUnfreezeAccount() {
+        BankAccount account = selectCustomerAccount();
+        if (account == null)
+            return;
+
+        account.unfreeze();
+        System.out.println("Account has been unfrozen.");
+    }
 }

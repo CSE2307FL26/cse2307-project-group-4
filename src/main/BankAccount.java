@@ -10,6 +10,7 @@ public class BankAccount {
     private boolean isClosed;
     private List<Transaction> transactions;
     private String nickname = "";
+    private boolean isFrozen;
 
     public BankAccount() {
         this.balance = 0;
@@ -44,6 +45,9 @@ public class BankAccount {
     public void withdraw(double amount) {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot withdraw from a closed account.");
+        }
+        if (this.isFrozen) {
+            throw new IllegalStateException("Cannot withdraw from a frozen account.");
         }
         if (amount > 0 && amount <= this.balance) {
             this.balance -= amount;
@@ -89,6 +93,9 @@ public class BankAccount {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot transfer from a closed account.");
         }
+        if (this.isFrozen) {
+            throw new IllegalStateException("Cannot transfer from a frozen account.");
+        }
         if (!Double.isFinite(amount) || amount <= 0) {
             throw new IllegalArgumentException("Transfer amount must be positive and finite.");
         }
@@ -101,6 +108,21 @@ public class BankAccount {
         if (amount > this.balance) {
             throw new IllegalArgumentException("Insufficient funds for transfer.");
         }
+    }
+
+    public void freeze() {
+        if (this.isClosed) {
+            throw new IllegalStateException("Cannot freeze a closed account.");
+        }
+        this.isFrozen = true;
+    }
+
+    public void unfreeze() {
+        this.isFrozen = false;
+    }
+
+    public boolean isFrozen() {
+        return this.isFrozen;
     }
 
     public void close() {
