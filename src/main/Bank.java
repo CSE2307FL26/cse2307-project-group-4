@@ -42,4 +42,23 @@ public class Bank {
     public Map<String, BankUser> getUsers() {
         return users;
     }
+
+    public void transferToUser(BankUser sender, String recipientUsername, double amount) {
+        if (sender == null || sender.getActiveAccount() == null) {
+            throw new IllegalStateException("Sender has no open active account.");
+        }
+        if (recipientUsername == null || recipientUsername.equals(sender.getUsername())) {
+            throw new IllegalArgumentException("Cannot transfer to your own username. Use internal transfer instead.");
+        }
+        BankUser recipient = users.get(recipientUsername);
+        if (recipient == null) {
+            throw new IllegalArgumentException("Recipient user not found.");
+        }
+        BankAccount recipientAccount = recipient.getActiveAccount();
+        if (recipientAccount == null) {
+            throw new IllegalStateException("Recipient has no open accounts.");
+        }
+
+        sender.getActiveAccount().transfer(amount, recipientAccount);
+    }
 }

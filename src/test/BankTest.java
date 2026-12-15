@@ -101,4 +101,62 @@ public class BankTest {
         assertNotNull(found);
         assertEquals("alice", found.getUsername());
     }
+
+    @Test
+    public void testTransferToAnotherUserSuccess() {
+        Bank bank = new Bank();
+        BankUser alice = bank.register("alice", "pass123");
+        BankUser bob = bank.register("bob", "secret");
+
+        alice.getActiveAccount().deposit(200);
+        bank.transferToUser(alice, "bob", 75);
+
+        assertEquals(125.0, alice.getActiveAccount().getBalance(), 0.01);
+        assertEquals(75.0, bob.getActiveAccount().getBalance(), 0.01);
+    }
+
+    @Test
+    public void testTransferToNonExistentUser() {
+        Bank bank = new Bank();
+        BankUser alice = bank.register("alice", "pass123");
+        alice.getActiveAccount().deposit(100);
+
+        try {
+            bank.transferToUser(alice, "ghost", 50);
+            fail("Should throw an exception for non-existent recipient");
+        } catch (IllegalArgumentException e) {
+            assertEquals(100.0, alice.getActiveAccount().getBalance(), 0.01);
+        }
+    }
+
+    @Test
+    public void testTransferToSelf() {
+        Bank bank = new Bank();
+        BankUser alice = bank.register("alice", "pass123");
+        alice.getActiveAccount().deposit(100);
+
+        try {
+            bank.transferToUser(alice, "alice", 50);
+            fail("Should throw an exception when transferring to self via username");
+        } catch (IllegalArgumentException e) {
+            assertEquals(100.0, alice.getActiveAccount().getBalance(), 0.01);
+        }
+    }
+
+    @Test
+    public void testTransferToUserWithNoOpenAccounts() {
+        Bank bank = new Bank();
+        BankUser alice = bank.register("alice", "pass123");
+        BankUser bob = bank.register("bob", "secret");
+
+        alice.getActiveAccount().deposit(100);
+        bob.getActiveAccount().close();
+
+        try {
+            bank.transferToUser(alice, "bob", 50);
+            fail("Should throw an exception when recipient has no open accounts");
+        } catch (IllegalStateException e) {
+            assertEquals(100.0, alice.getActiveAccount().getBalance(), 0.01);
+        }
+    }
 }
