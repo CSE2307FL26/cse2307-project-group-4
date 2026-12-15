@@ -11,8 +11,7 @@ public class BankAccount {
     private List<Transaction> transactions;
     private String nickname = "";
     private boolean isFrozen;
-    private Double lowBalanceThreshold = null;
-    private double savingsGoal = 0.0;
+    private final AccountSettings settings = new AccountSettings();
 
     public BankAccount() {
         this.balance = 0;
@@ -83,14 +82,14 @@ public class BankAccount {
 
     public void transfer(double amount, BankAccount destination) {
         validateTransfer(amount, destination);
-    
+
         this.balance -= amount;
         destination.balance += amount;
-    
+
         this.transactions.add(new Transaction("Outgoing Transfer", amount));
         destination.transactions.add(new Transaction("Incoming Transfer", amount));
     }
-    
+
     private void validateTransfer(double amount, BankAccount destination) {
         if (this.isClosed) {
             throw new IllegalStateException("Cannot transfer from a closed account.");
@@ -101,14 +100,18 @@ public class BankAccount {
         if (!Double.isFinite(amount) || amount <= 0) {
             throw new IllegalArgumentException("Transfer amount must be positive and finite.");
         }
+        validateTransferDestination(destination);
+        if (amount > this.balance) {
+            throw new IllegalArgumentException("Insufficient funds for transfer.");
+        }
+    }
+
+    private void validateTransferDestination(BankAccount destination) {
         if (destination == null || destination.isClosed()) {
             throw new IllegalArgumentException("Destination account is invalid or closed.");
         }
         if (destination == this) {
             throw new IllegalArgumentException("Cannot transfer to the same account.");
-        }
-        if (amount > this.balance) {
-            throw new IllegalArgumentException("Insufficient funds for transfer.");
         }
     }
 
@@ -160,42 +163,8 @@ public class BankAccount {
 
         this.nickname = nickname.trim();
     }
-  
-    public void setLowBalanceThreshold(double threshold) {
-        if (!Double.isFinite(threshold) || threshold < 0) {
-            throw new IllegalArgumentException(
-                    "Low-balance threshold must be zero or greater.");
-        }
 
-        this.lowBalanceThreshold = threshold;
-    }
-
-    public void disableLowBalanceAlert() {
-        this.lowBalanceThreshold = null;
-    }
-
-    public boolean isLowBalance() {
-        return lowBalanceThreshold != null
-                && balance < lowBalanceThreshold;
-    }
-
-    public double getSavingsGoal() {
-        return savingsGoal;
-    }
-    
-    public void setSavingsGoal(double amount) {
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException("Savings goal must be a positive, finite amount.");
-        }
-    
-        savingsGoal = amount;
-    }
-    
-    public double getSavingsGoalProgressPercent() {
-        if (savingsGoal == 0.0) {
-            return 0.0;
-        }
-    
-        return (balance / savingsGoal) * 100.0;
+    public AccountSettings getSettings() {
+        return settings;
     }
 }

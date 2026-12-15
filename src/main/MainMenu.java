@@ -1,6 +1,5 @@
 package main;
 
-import java.util.List;
 import java.util.Scanner;
 
 public class MainMenu {
@@ -96,7 +95,7 @@ private static final int MAX_SELECTION = 15;
                 displayBalance();
                 break;
             case 4:
-                transactionHistoryMenu();
+                accountMenu.transactionHistoryMenu(user);
                 break;
             default:
                 performAccountOrAdminAction(selection);
@@ -193,76 +192,22 @@ private static final int MAX_SELECTION = 15;
                 + user.getAccountNumber() + " accounts.");
     }
 
-    public void transactionHistoryMenu() {
-        System.out.println("Transaction History Options:");
-        System.out.println("1. View all transactions");
-        System.out.println("2. View five most recent transactions");
-        System.out.println("3. Return to main menu");
-
-        int selection = getUserSelection(3);
-
-        switch (selection) {
-            case 1:
-                viewTransactionHistory();
-                break;
-            case 2:
-                viewRecentTransactions();
-                break;
-            case 3:
-                return;
-        }
-    }
-
-    public void viewTransactionHistory() {
-        BankAccount userAccount = user.getActiveAccount();
-
-        AccountMenu.displayLowBalanceWarning(userAccount);
-
-        List<Transaction> history = userAccount.getTransactionHistory();
-
-        System.out.println("Transaction History:");
-
-        if (history.isEmpty()) {
-            System.out.println("No transactions.");
-            return;
-        }
-
-        for (Transaction transaction : history) {
-            System.out.println(transaction);
-        }
-    }
-
-    public void viewRecentTransactions() {
-        BankAccount userAccount = user.getActiveAccount();
-        List<Transaction> history = userAccount.getRecentTransactions();
-        System.out.println("Five most recent transactions:");
-
-        if (history.isEmpty()) {
-            System.out.println("No transactions.");
-            return;
-        }
-
-        for (Transaction transaction : history) {
-            System.out.println(transaction);
-        }
-    }
-
     public void displayBalance() {
         System.out.println("1. View individual account balance");
         System.out.println("2. View total balance across all open accounts");
         if (getUserSelection(2) == 2) {
             System.out.printf("Total balance across all open accounts: $%.2f%n",
-                user.getTotalBalance());
+                    user.getTotalBalance());
             return;
         }
-
         BankAccount account = accountMenu.selectAccount(user);
         double balance = account.getBalance();
-        double goal = account.getSavingsGoal();
+        AccountSettings settings = account.getSettings();
+        double goal = settings.getSavingsGoal();
         System.out.printf("Current balance: $%.2f%n", balance);
         if (goal > 0) {
             System.out.printf("Savings goal: $%.2f of $%.2f saved (%.1f%%)%n",
-                balance, goal, account.getSavingsGoalProgressPercent());
+                    balance, goal, settings.getSavingsGoalProgressPercent(balance));
         }
         AccountMenu.displayLowBalanceWarning(account);
     }

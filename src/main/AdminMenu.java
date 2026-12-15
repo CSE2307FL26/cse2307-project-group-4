@@ -18,26 +18,19 @@ public class AdminMenu {
 
     public void performFeeCollection() {
         BankAccount account = selectCustomerAccount();
-
         if (account == null) {
             return;
         }
-
         Double amount = readAmount("Enter the fee amount: ");
-
         if (amount == null) {
             return;
         }
-
         try {
             account.collectFee(amount);
-
             System.out.printf(
                     "Fee collected. Balance: $%.2f%n",
                     account.getBalance());
-
             displayCustomerLowBalanceWarning(account);
-
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println(e.getMessage());
         }
@@ -45,34 +38,27 @@ public class AdminMenu {
 
     public void performInterestPayment() {
         BankAccount account = selectCustomerAccount();
-
         if (account == null) {
             return;
         }
-
         Double amount = readAmount(
                 "Enter the interest payment amount: ");
-
         if (amount == null) {
             return;
         }
-
         try {
             account.addInterest(amount);
-
             System.out.printf(
                     "Interest added. Balance: $%.2f%n",
                     account.getBalance());
-
             displayCustomerLowBalanceWarning(account);
-
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println(e.getMessage());
         }
     }
 
     private void displayCustomerLowBalanceWarning(BankAccount account) {
-        if (account.isLowBalance()) {
+        if (account.getSettings().isLowBalance(account.getBalance())) {
             System.out.println(
                     "WARNING: Customer balance is below their low-balance threshold.");
         }
