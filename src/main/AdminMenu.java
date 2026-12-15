@@ -41,8 +41,7 @@ public class AdminMenu {
         if (account == null) {
             return;
         }
-        Double amount = readAmount(
-                "Enter the interest payment amount: ");
+        Double amount = readAmount("Enter the interest payment amount: ");
         if (amount == null) {
             return;
         }

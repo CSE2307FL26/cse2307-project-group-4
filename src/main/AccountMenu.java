@@ -2,6 +2,8 @@ package main;
 
 import java.util.Scanner;
 import java.util.function.IntUnaryOperator;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 public class AccountMenu {
@@ -202,51 +204,47 @@ public class AccountMenu {
         System.out.println("Transaction History Options:");
         System.out.println("1. View all transactions");
         System.out.println("2. View five most recent transactions");
-        System.out.println("3. Return to main menu");
-
-        int selection = readSelection.applyAsInt(3);
-
-        switch (selection) {
-            case 1:
-                viewTransactionHistory(user);
-                break;
-            case 2:
-                viewRecentTransactions(user);
-                break;
-            case 3:
-                return;
+        System.out.println("3. Filter transactions by date");
+        System.out.println("4. Return to main menu");
+    
+        int selection = readSelection.applyAsInt(4);
+        BankAccount account = user.getActiveAccount();
+    
+        if (selection == 1) {
+            displayLowBalanceWarning(account);
+            printTransactionHistory("Transaction History:", account.getTransactionHistory());
+        } else if (selection == 2) {
+            printTransactionHistory("Five most recent transactions:", account.getRecentTransactions());
+        } else if (selection == 3) {
+            viewTransactionsByDate(account);
         }
     }
-
-    private void viewTransactionHistory(BankUser user) {
-        BankAccount userAccount = user.getActiveAccount();
-
-        AccountMenu.displayLowBalanceWarning(userAccount);
-
-        List<Transaction> history = userAccount.getTransactionHistory();
-
-        System.out.println("Transaction History:");
-
+    
+    private void viewTransactionsByDate(BankAccount account) {
+        System.out.print("Enter start date (YYYY-MM-DD): ");
+        String start = keyboardInput.next();
+        System.out.print("Enter end date (YYYY-MM-DD): ");
+        String end = keyboardInput.next();
+    
+        try {
+            LocalDate startDate = LocalDate.parse(start);
+            LocalDate endDate = LocalDate.parse(end);
+            List<Transaction> history = account.getTransactionsByDate(startDate, endDate);
+            printTransactionHistory("Transactions from " + startDate + " to " + endDate + ":", history);
+        } catch (DateTimeParseException e) {
+            System.out.println("Invalid date. Please use YYYY-MM-DD.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+    
+    private void printTransactionHistory(String heading, List<Transaction> history) {
+        System.out.println(heading);
         if (history.isEmpty()) {
             System.out.println("No transactions.");
             return;
         }
-
-        for (Transaction transaction : history) {
-            System.out.println(transaction);
-        }
-    }
-
-    private void viewRecentTransactions(BankUser user) {
-        BankAccount userAccount = user.getActiveAccount();
-        List<Transaction> history = userAccount.getRecentTransactions();
-        System.out.println("Five most recent transactions:");
-
-        if (history.isEmpty()) {
-            System.out.println("No transactions.");
-            return;
-        }
-
+    
         for (Transaction transaction : history) {
             System.out.println(transaction);
         }

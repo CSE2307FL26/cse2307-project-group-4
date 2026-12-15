@@ -50,12 +50,10 @@ public class Bank {
         if (recipientUsername == null || recipientUsername.equals(sender.getUsername())) {
             throw new IllegalArgumentException("Cannot transfer to your own username. Use internal transfer instead.");
         }
-
         BankUser recipient = users.get(recipientUsername);
         if (recipient == null) {
             throw new IllegalArgumentException("Recipient user not found.");
         }
-
         BankAccount recipientAccount = recipient.getActiveAccount();
         if (recipientAccount == null) {
             throw new IllegalStateException("Recipient has no open accounts.");

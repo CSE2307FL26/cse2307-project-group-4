@@ -1,15 +1,11 @@
 package main;
 
 import java.util.Scanner;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.List;
 
 public class MainMenu {
 
-private static final int EXIT_SELECTION = 15;
-private static final int MAX_SELECTION = 15;
-    
+    private static final int EXIT_SELECTION = 15;
+    private static final int MAX_SELECTION = 15;
 
     private Bank bank;
     private BankUser user;
@@ -32,18 +28,18 @@ private static final int MAX_SELECTION = 15;
 
         accountMenu.displayAccountOptions();
         if (user.isAdmin()) {
-          adminMenu.displayAdminOptions();
+            adminMenu.displayAdminOptions();
         }
         int selectAccountOption = user.isAdmin() ? 12 : 8;
         System.out.println(selectAccountOption + ". Select active account");
         System.out.println((selectAccountOption + 1) + ". Rename an account");
         System.out.println((selectAccountOption + 2) + ". Set a savings goal");
         if (!user.isAdmin()) {
-          System.out.println("11. Change password");
-          System.out.println("12. Manage low-balance alerts");
+            System.out.println("11. Change password");
+            System.out.println("12. Manage low-balance alerts");
         }
         System.out.println(getLogoutSelection() + ". Log out");
-     }
+    }
 
     private int getLogoutSelection() {
         return user.isAdmin() ? EXIT_SELECTION : 13;
@@ -156,25 +152,25 @@ private static final int MAX_SELECTION = 15;
         }
     }
 
-public void performTransfer() {
-    System.out.println("1. Transfer between my own accounts");
-    System.out.println("2. Transfer to another customer");
-    if (getUserSelection(2) == 1) {
-        performInternalTransfer();
-        return;
-    }
+    public void performTransfer() {
+        System.out.println("1. Transfer between my own accounts");
+        System.out.println("2. Transfer to another customer");
+        if (getUserSelection(2) == 1) {
+            performInternalTransfer();
+            return;
+        }
 
-    System.out.print("Enter recipient username: ");
-    String recipientUsername = keyboardInput.next();
-    double amount = readTransferAmount();
-    try {
-        bank.transferToUser(user, recipientUsername, amount);
-        System.out.println("Transfer to " + recipientUsername + " successful. Your new balance: $"
-                + user.getActiveAccount().getBalance());
-    } catch (IllegalArgumentException | IllegalStateException e) {
-        System.out.println("Error: " + e.getMessage());
+        System.out.print("Enter recipient username: ");
+        String recipientUsername = keyboardInput.next();
+        double amount = readPositiveAmount("How much would you like to transfer: ");
+        try {
+            bank.transferToUser(user, recipientUsername, amount);
+            System.out.println("Transfer to " + recipientUsername + " successful. Your new balance: $"
+                    + user.getActiveAccount().getBalance());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
     }
-}
 
     private void performInternalTransfer() {
         if (user.getAccountNumber() < 2) {
@@ -182,7 +178,7 @@ public void performTransfer() {
             return;
         }
 
-        double amount = readTransferAmount();
+        double amount = readPositiveAmount("How much would you like to transfer: ");
         BankAccount source = user.getActiveAccount();
         BankAccount destination = accountMenu.selectTransferDestination(user);
 
@@ -195,15 +191,21 @@ public void performTransfer() {
         }
     }
 
-    private double readTransferAmount() {
-        double amount = -1;
+    private double readPositiveAmount(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            if (!keyboardInput.hasNextDouble()) {
+                keyboardInput.next();
+                System.out.println("Please enter a number.");
+                continue;
+            }
 
-        while (amount < 0) {
-            System.out.print("How much would you like to transfer: ");
-            amount = keyboardInput.nextDouble();
+            double amount = keyboardInput.nextDouble();
+            if (Double.isFinite(amount) && amount > 0) {
+                return amount;
+            }
+            System.out.println("Amount must be positive and finite.");
         }
-
-        return amount;
     }
 
     public void performCreateAccount() {
@@ -234,49 +236,9 @@ public void performTransfer() {
         AccountMenu.displayLowBalanceWarning(account);
     }
 
-    public void viewTransactionsByDate() {
-        System.out.print("Enter start date (YYYY-MM-DD): ");
-        String start = keyboardInput.next();
-
-        System.out.print("Enter end date (YYYY-MM-DD): ");
-        String end = keyboardInput.next();
-
-        try {
-            LocalDate startDate = LocalDate.parse(start);
-            LocalDate endDate = LocalDate.parse(end);
-
-            BankAccount userAccount = user.getActiveAccount();
-
-            List<Transaction> history =
-                    userAccount.getTransactionsByDate(startDate, endDate);
-
-            System.out.println("Transactions from " + startDate
-                    + " to " + endDate + ":");
-
-            if (history.isEmpty()) {
-                System.out.println("No transactions found.");
-                return;
-            }
-
-            for (Transaction transaction : history) {
-                System.out.println(transaction);
-            }
-
-        } catch (DateTimeParseException e) {
-            System.out.println("Invalid date. Please use YYYY-MM-DD.");
-        } catch (IllegalArgumentException e) {
-            System.out.println(e.getMessage());
-        }
-    }
-
     public void performWithdrawal() {
         BankAccount userAccount = user.getActiveAccount();
-        double withdrawalAmount = -1;
-
-        while (withdrawalAmount <= 0) {
-            System.out.print("How much would you like to withdraw: ");
-            withdrawalAmount = keyboardInput.nextDouble();
-        }
+        double withdrawalAmount = readPositiveAmount("How much would you like to withdraw: ");
         try {
             userAccount.withdraw(withdrawalAmount);
 
@@ -348,7 +310,8 @@ public void performTransfer() {
     private void runBankingMenu() {
         int logoutSelection = getLogoutSelection();
         int maxSelection = user.isAdmin()
-                ? MAX_SELECTION : logoutSelection;
+                ? MAX_SELECTION
+                : logoutSelection;
 
         int selection = -1;
 
