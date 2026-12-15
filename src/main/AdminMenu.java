@@ -128,4 +128,28 @@ public class AdminMenu {
         account.unfreeze();
         System.out.println("Account has been unfrozen.");
     }
+
+    public void displayAdminOptions() {
+    System.out.println("8. Collect an account fee (administrator)");
+    System.out.println("9. Add an interest payment (administrator)");
+    System.out.println("10. Freeze an account (administrator)");
+    System.out.println("11. Unfreeze an account (administrator)");
+}
+
+    public void processAdminAction(int selection) {
+        switch (selection) {
+            case 8:
+                performFeeCollection();
+                break;
+            case 9:
+                performInterestPayment();
+                break;
+            case 10:
+                performFreezeAccount();
+                break;
+            case 11:
+                performUnfreezeAccount();
+                break;
+        }
+    }
 }
