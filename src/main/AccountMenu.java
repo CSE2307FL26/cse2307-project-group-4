@@ -2,6 +2,7 @@ package main;
 
 import java.util.Scanner;
 import java.util.function.IntUnaryOperator;
+import java.util.List;
 
 public class AccountMenu {
 
@@ -191,4 +192,58 @@ public class AccountMenu {
                   account.getBalance());
       }
   }
+
+    public void transactionHistoryMenu(BankUser user) {
+    System.out.println("Transaction History Options:");
+    System.out.println("1. View all transactions");
+    System.out.println("2. View five most recent transactions");
+    System.out.println("3. Return to main menu");
+
+    int selection = readSelection.applyAsInt(3);
+
+    switch (selection) {
+        case 1:
+            viewTransactionHistory(user);
+            break;
+        case 2:
+            viewRecentTransactions(user);
+            break;
+        case 3:
+            return;
+    }
+}
+
+private void viewTransactionHistory(BankUser user) {
+    BankAccount userAccount = user.getActiveAccount();
+
+    AccountMenu.displayLowBalanceWarning(userAccount);
+
+    List<Transaction> history = userAccount.getTransactionHistory();
+
+    System.out.println("Transaction History:");
+
+    if (history.isEmpty()) {
+        System.out.println("No transactions.");
+        return;
+    }
+
+    for (Transaction transaction : history) {
+        System.out.println(transaction);
+    }
+}
+
+private void viewRecentTransactions(BankUser user) {
+    BankAccount userAccount = user.getActiveAccount();
+    List<Transaction> history = userAccount.getRecentTransactions();
+    System.out.println("Five most recent transactions:");
+
+    if (history.isEmpty()) {
+        System.out.println("No transactions.");
+        return;
+    }
+
+    for (Transaction transaction : history) {
+        System.out.println(transaction);
+    }
+}
 }
