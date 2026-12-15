@@ -4,6 +4,7 @@ import java.util.Scanner;
 import java.util.function.IntUnaryOperator;
 
 public class AccountMenu {
+
     private final Scanner keyboardInput;
     private final IntUnaryOperator readSelection;
 
@@ -23,11 +24,11 @@ public class AccountMenu {
 
     public void performRenameAccount(BankUser user) {
         BankAccount account = selectAccount(user);
-    
+
         keyboardInput.nextLine();
         System.out.print("Enter the account nickname: ");
         String nickname = keyboardInput.nextLine();
-    
+
         try {
             account.setNickname(nickname);
             System.out.println("Account nickname: " + account.getNickname());
@@ -38,18 +39,17 @@ public class AccountMenu {
 
     public void performSelectAccount(BankUser user) {
         displayOpenAccounts(user);
-    
-        
-    
+
         if (user.getActiveAccount() == null) {
             return;
         }
-    
-        BankAccount selectedAccount = readAccount(user, "Choose an acount number: ");
-    
+
+        BankAccount selectedAccount = readAccount(user, "Choose an account number: ");
+
         try {
             user.setActiveAccount(selectedAccount);
             System.out.println("Active account updated.");
+            displayLowBalanceWarning(selectedAccount);
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
@@ -57,15 +57,15 @@ public class AccountMenu {
 
     public void displayActiveAccount(BankUser user) {
         BankAccount activeAccount = user.getActiveAccount();
-    
+
         if (activeAccount == null) {
             System.out.println("Active account: None");
             return;
         }
-    
+
         for (int i = 0; i < user.getAccountNumber(); i++) {
             BankAccount account = user.getAccount(i);
-    
+
             if (account == activeAccount) {
                 System.out.println(
                         "Active account: " + getAccountLabel(account, i));
@@ -80,11 +80,12 @@ public class AccountMenu {
             System.out.println("No open accounts.");
             return;
         }
-    
+
         for (int i = 0; i < user.getAccountNumber(); i++) {
             BankAccount account = user.getAccount(i);
             if (!account.isClosed()) {
                 String label = getAccountLabel(account, i);
+
                 if (account == activeAccount) {
                     label += " (active)";
                 }
@@ -96,34 +97,98 @@ public class AccountMenu {
     private String getAccountLabel(BankAccount account, int index) {
         String label = "Account " + (index + 1);
         String nickname = account.getNickname();
-    
+
         if (!nickname.isEmpty()) {
             label += " (" + nickname + ")";
         }
-    
+
         return label;
     }
 
+    private BankAccount readAccount(BankUser user, String prompt) {
+        System.out.println(prompt);
+        int selection = readSelection.applyAsInt(user.getAccountNumber());
+        return user.getAccount(selection - 1);
+    }
 
-private BankAccount readAccount(BankUser user, String prompt) {
-    System.out.println(prompt);
-    int selection = readSelection.applyAsInt(user.getAccountNumber());
-    return user.getAccount(selection - 1);
-}
+    public BankAccount selectTransferDestination(BankUser user) {
+        displayOpenAccounts(user);
+        return readAccount(user, "Choose the destination account number:");
+    }
 
-public BankAccount selectTransferDestination(BankUser user) {
-    displayOpenAccounts(user);
-    return readAccount(user, "Choose the destination account number:");
-}
+    public void displayAccountOptions() {
+        System.out.println("1. Make a deposit");
+        System.out.println("2. Make a withdrawal");
+        System.out.println("3. Check account balance");
+        System.out.println("4. View transaction history");
+        System.out.println("5. Create an additional account");
+        System.out.println("6. Close an existing account");
+        System.out.println("7. Transfer money");
+    }
 
-public void displayAccountOptions() {
-    System.out.println("1. Make a deposit");
-    System.out.println("2. Make a withdrawal");
-    System.out.println("3. Check account balance");
-    System.out.println("4. View transaction history");
-    System.out.println("5. Create an additional account");
-    System.out.println("6. Close an existing account");
-    System.out.println("7. Transfer money");
-}
+    public void performCloseAccount(BankUser user) {
+        BankAccount account = user.getActiveAccount();
+        account.close();
+        System.out.println("Account successfully closed.");
+    }
 
+    public void performSetSavingsGoal(BankUser user) {
+        BankAccount account = selectAccount(user);
+        System.out.print("Enter the savings goal amount: ");
+        if (!keyboardInput.hasNextDouble()) {
+            keyboardInput.next();
+            System.out.println("Please enter a number.");
+            return;
+        }
+
+        double amount = keyboardInput.nextDouble();
+        try {
+            account.setSavingsGoal(amount);
+            System.out.printf("Savings goal set to $%.2f%n", account.getSavingsGoal());
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+  
+    public void performManageLowBalanceAlert(BankUser user) {
+      BankAccount account = selectAccount(user);
+
+      System.out.println("1. Set or update low-balance alert");
+      System.out.println("2. Disable low-balance alert");
+      System.out.println("3. Cancel");
+
+      int selection = readSelection.applyAsInt(3);
+      if (selection == 1) {
+         setLowBalanceAlert(account);
+      } else if (selection == 2) {
+          account.disableLowBalanceAlert();
+          System.out.println("Low-balance alert disabled.");
+      }
+  }
+
+  private void setLowBalanceAlert(BankAccount account) {
+      System.out.print("Enter the low-balance threshold: ");
+      if (!keyboardInput.hasNextDouble()) {
+          keyboardInput.next();
+          System.out.println("Please enter a valid number.");
+         return;
+      }
+
+      double threshold = keyboardInput.nextDouble();
+      try {
+          account.setLowBalanceThreshold(threshold);
+          System.out.printf("Low-balance alert set to $%.2f%n", threshold);
+          displayLowBalanceWarning(account);
+      } catch (IllegalArgumentException e) {
+          System.out.println(e.getMessage());
+      }
+  }
+
+  public static void displayLowBalanceWarning(BankAccount account) {
+      if (account.isLowBalance()) {
+          System.out.printf(
+                  "WARNING: Your balance of $%.2f is below your low-balance threshold.%n",
+                  account.getBalance());
+      }
+  }
 }

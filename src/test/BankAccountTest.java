@@ -11,7 +11,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.junit.Assert.assertTrue;
 
-
 import org.junit.Test;
 
 public class BankAccountTest {
@@ -458,23 +457,21 @@ public class BankAccountTest {
         sender.deposit(200);
         sender.transfer(50, receiver);
 
-        List<Transaction> senderHistory =
-                sender.getTransactionHistory();
+        List<Transaction> senderHistory = sender.getTransactionHistory();
 
-        List<Transaction> receiverHistory =
-                receiver.getTransactionHistory();
+        List<Transaction> receiverHistory = receiver.getTransactionHistory();
 
         assertEquals(2, senderHistory.size());
         assertEquals("Outgoing Transfer",
-                     senderHistory.get(1).getType());
+                senderHistory.get(1).getType());
         assertEquals(50.0,
-                     senderHistory.get(1).getAmount(), 0.01);
+                senderHistory.get(1).getAmount(), 0.01);
 
         assertEquals(1, receiverHistory.size());
         assertEquals("Incoming Transfer",
-                     receiverHistory.get(0).getType());
+                receiverHistory.get(0).getType());
         assertEquals(50.0,
-                     receiverHistory.get(0).getAmount(), 0.01);
+                receiverHistory.get(0).getAmount(), 0.01);
 
         assertEquals(150.0, sender.getBalance(), 0.01);
         assertEquals(50.0, receiver.getBalance(), 0.01);
@@ -581,5 +578,94 @@ public class BankAccountTest {
 
         account.withdraw(40);
         assertEquals(60.0, account.getBalance(), 0.01);
+    public void testRecentTransactionsFewerThanFive() {
+        BankAccount account = new BankAccount();
+        account.deposit(10);
+        account.deposit(20);
+        account.deposit(30);
+
+        List<Transaction> recent = account.getRecentTransactions();
+
+        assertEquals(3, recent.size());
+        assertEquals(30.0, recent.get(0).getAmount(), 0.001);
+        assertEquals(20.0, recent.get(1).getAmount(), 0.001);
+        assertEquals(10.0, recent.get(2).getAmount(), 0.001);
+    }
+
+    @Test
+    public void testRecentTransactionsMoreThanFive() {
+        BankAccount account = new BankAccount();
+        for (int i = 1; i <= 7; i++) {
+            account.deposit(i * 10);
+        }
+
+        List<Transaction> recent = account.getRecentTransactions();
+
+        assertEquals(5, recent.size());
+
+        for (int i = 0; i < 5; i++) {
+            assertEquals(70.0 - (i * 10), recent.get(i).getAmount(), 0.001);
+        }
+        assertEquals(7, account.getTransactionHistory().size());
+        }
+    public void testAccountStartsWithoutSavingsGoal() {
+        BankAccount account = new BankAccount();
+        account.deposit(125);
+
+        assertEquals(0.0, account.getSavingsGoal(), 0.01);
+        assertEquals(0.0, account.getSavingsGoalProgressPercent(), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalCanBeSetAndChanged() {
+        BankAccount account = new BankAccount();
+
+        account.setSavingsGoal(500);
+        assertEquals(500.0, account.getSavingsGoal(), 0.01);
+
+        account.setSavingsGoal(750.50);
+        assertEquals(750.50, account.getSavingsGoal(), 0.01);
+    }
+
+    @Test
+    public void testInvalidSavingsGoalsAreRejected() {
+        BankAccount account = new BankAccount();
+        account.setSavingsGoal(500);
+
+        double[] invalidGoals = {
+                0, -50, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+        };
+
+        for (double goal : invalidGoals) {
+            assertThrows(IllegalArgumentException.class, () -> account.setSavingsGoal(goal));
+            assertEquals(500.0, account.getSavingsGoal(), 0.01);
+        }
+    }
+
+    @Test
+    public void testSavingsGoalsAreSeparateForEachAccount() {
+        BankAccount first = new BankAccount();
+        BankAccount second = new BankAccount();
+
+        first.setSavingsGoal(500);
+        second.setSavingsGoal(1000);
+
+        assertEquals(500.0, first.getSavingsGoal(), 0.01);
+        assertEquals(1000.0, second.getSavingsGoal(), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalProgressFollowsBalance() {
+        BankAccount account = new BankAccount();
+        account.deposit(125);
+        account.setSavingsGoal(500);
+
+        assertEquals(25.0, account.getSavingsGoalProgressPercent(), 0.01);
+
+        account.deposit(125);
+        assertEquals(50.0, account.getSavingsGoalProgressPercent(), 0.01);
+
+        account.withdraw(50);
+        assertEquals(40.0, account.getSavingsGoalProgressPercent(), 0.01);
     }
 }
