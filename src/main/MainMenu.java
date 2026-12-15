@@ -153,10 +153,29 @@ private static final int MAX_SELECTION = 15;
         }
     }
 
-    public void performTransfer() {
+public void performTransfer() {
+    System.out.println("1. Transfer between my own accounts");
+    System.out.println("2. Transfer to another customer");
+    if (getUserSelection(2) == 1) {
+        performInternalTransfer();
+        return;
+    }
+
+    System.out.print("Enter recipient username: ");
+    String recipientUsername = keyboardInput.next();
+    double amount = readTransferAmount();
+    try {
+        bank.transferToUser(user, recipientUsername, amount);
+        System.out.println("Transfer to " + recipientUsername + " successful. Your new balance: $"
+                + user.getActiveAccount().getBalance());
+    } catch (IllegalArgumentException | IllegalStateException e) {
+        System.out.println("Error: " + e.getMessage());
+    }
+}
+
+    private void performInternalTransfer() {
         if (user.getAccountNumber() < 2) {
-            System.out.println(
-                    "Error: You need at least two accounts to make a transfer.");
+            System.out.println("Error: You need at least two accounts to make an internal transfer.");
             return;
         }
 
