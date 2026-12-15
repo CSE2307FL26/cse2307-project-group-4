@@ -4,6 +4,7 @@ import main.BankAccount;
 import main.BankUser;
 import main.Transaction;
 import java.util.List;
+import java.time.LocalDate;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertFalse;
@@ -524,6 +525,63 @@ public class BankAccountTest {
     }
 
     @Test
+    public void testTransactionsWithinDateRange() {
+        BankAccount account = new BankAccount();
+
+        account.deposit(100);
+        account.withdraw(25);
+
+        LocalDate date = account.getTransactionHistory()
+            .get(0).getTimestamp().toLocalDate();
+
+        List<Transaction> filtered = account.getTransactionsByDate(
+            date.minusDays(1), date.plusDays(1));
+
+        assertEquals(2, filtered.size());
+        assertEquals(100.0, filtered.get(0).getAmount(), 0.001);
+        assertEquals(25.0, filtered.get(1).getAmount(), 0.001);
+    }
+
+    @Test
+    public void testTransactionsOutsideDateRange() {
+        BankAccount account = new BankAccount();
+
+        account.deposit(100);
+
+        LocalDate date = account.getTransactionHistory()
+            .get(0).getTimestamp().toLocalDate();
+
+        List<Transaction> filtered = account.getTransactionsByDate(
+            date.minusDays(10), date.minusDays(1));
+
+        assertTrue(filtered.isEmpty());
+        assertEquals(1, account.getTransactionHistory().size());
+    }
+
+    @Test
+    public void testTransactionsOnBoundaryDate() {
+        BankAccount account = new BankAccount();
+
+        account.deposit(50);
+
+        LocalDate date = account.getTransactionHistory()
+                .get(0).getTimestamp().toLocalDate();
+
+        List<Transaction> filtered =
+                account.getTransactionsByDate(date, date);
+
+        assertEquals(1, filtered.size());
+        assertEquals(50.0, filtered.get(0).getAmount(), 0.001);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testInvalidTransactionDateRange() {
+        BankAccount account = new BankAccount();
+
+        LocalDate today = LocalDate.now();
+
+        account.getTransactionsByDate(
+                today.plusDays(1), today);
     public void testAccountStartsUnfrozen() {
         BankAccount account = new BankAccount();
         assertFalse(account.isFrozen());
