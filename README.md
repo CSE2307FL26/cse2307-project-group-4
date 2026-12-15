@@ -8,6 +8,45 @@ The 237 Bank Application is a java command-line banking system.
 
 Our application allows customers to manage bank accounts, make deposits and withdrawals of money, view their account balances, review transaction history, create additional accounts, transfer money, and close their accounts. We also created administrative actions for collecting account fees and interest payments.
 
+Iteration 3 
+
+On this iteration, we focused on expanding the functionality of our banking application in a few different ways. First, we reviewed feedback and improved some of the organization and integreation of our existing features. We then implemented the following user stories
+
+Issue 36 - Savings Goals: Customers can set a savings goal for an account and view their progress toward that goal when checking their account balance.
+
+Issue 37 - Change Customer Password: Customers can change their password by providing their current password and entering a new password.
+
+Issue 39 - Low-Balance Alerts: Customers can set a low-balance threshold for their accounts. The application displays a warning during supported banking operations when an account balance falls below its specified threshold. Customers can also update or disable these alerts.
+
+Issue 40 - Total Account Balance: Customers can view their total balance across all of their open bank accounts instead of viewing each account balance individually.
+
+Issue 44 - View Recent Transactions: Customers can view the five most recent transactions for their active account. Transactions are displayed from newest to oldest. If fewer than five transactions exist, all available transactions are displayed.
+
+Issue 45 - Filter Transactions by Date: Customers can filter their transaction history by entering a start date and an end date. Transactions occurring on both specified dates are included. Invalid dates and date ranges are handled without crashing the application.
+
+Issue 49 - Customer-to-Customer Transfers: Customers can transfer money to another registered customer by providing their username and the amount they wish to transfer.
+
+Issue 47 - Freeze and Unfreeze Accounts: Added functionality to freeze and unfreeze bank accounts. Frozen accounts are restricted from making withdrawals and outgoing transfers.
+
+Additional Improvements
+
+In addition to our user stories, we made improvements to the organization, usability, and validation of our application.
+
+Created a transaction history submenu that allows customers to view their full transaction history, recent transactions, or transactions within a specified date range.
+
+Created an AccountSettings class to manage savings goals and low-balance alert settings.
+
+Improved the separation of account menu functionality from the main application menu.
+
+Improved input validation and error handling for banking operations.
+
+Expanded our JUnit tests to cover newly implemented functionality.
+
+
+
+
+
+
 For iteration 2, we implemented the following user stories.
 
 Issue 19 - Customer Login and Account Access: Implemented customer registration and login functionality, allowing customers to access their own bank accounts. 
