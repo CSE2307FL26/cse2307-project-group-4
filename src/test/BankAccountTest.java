@@ -582,6 +582,9 @@ public class BankAccountTest {
 
         account.getTransactionsByDate(
                 today.plusDays(1), today);
+    }
+
+    @Test
     public void testAccountStartsUnfrozen() {
         BankAccount account = new BankAccount();
         assertFalse(account.isFrozen());
