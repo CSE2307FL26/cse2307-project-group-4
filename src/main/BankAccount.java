@@ -117,6 +117,16 @@ public class BankAccount {
         return Collections.unmodifiableList(transactions);
     }
 
+    public List<Transaction> getRecentTransactions() {
+        List<Transaction> recent = new ArrayList<>();
+
+        for (int i = transactions.size() - 1; i >= 0 && recent.size() < 5; i--) {
+            recent.add(transactions.get(i));
+        }
+
+        return Collections.unmodifiableList(recent);
+    }
+
     public String getNickname() {
         return nickname;
     }

@@ -96,7 +96,7 @@ public class MainMenu {
                 displayBalance();
                 break;
             case 4:
-                viewTransactionHistory();
+                transactionHistoryMenu();
                 break;
             default:
                 performAccountOrAdminAction(selection);
@@ -195,6 +195,26 @@ public class MainMenu {
                 + user.getAccountNumber() + " accounts.");
     }
 
+    public void transactionHistoryMenu() {
+        System.out.println("Transaction History Options:");
+        System.out.println("1. View all transactions");
+        System.out.println("2. View five most recent transactions");
+        System.out.println("3. Return to main menu");
+
+        int selection = getUserSelection(3);
+
+        switch (selection) {
+            case 1:
+                viewTransactionHistory();
+                break;
+            case 2:
+                viewRecentTransactions();
+                break;
+            case 3:
+                return;
+        }
+    }
+
     public void viewTransactionHistory() {
         BankAccount userAccount = user.getActiveAccount();
 
@@ -203,6 +223,21 @@ public class MainMenu {
         List<Transaction> history = userAccount.getTransactionHistory();
 
         System.out.println("Transaction History:");
+
+        if (history.isEmpty()) {
+            System.out.println("No transactions.");
+            return;
+        }
+
+        for (Transaction transaction : history) {
+            System.out.println(transaction);
+        }
+    }
+
+    public void viewRecentTransactions() {
+        BankAccount userAccount = user.getActiveAccount();
+        List<Transaction> history = userAccount.getRecentTransactions();
+        System.out.println("Five most recent transactions:");
 
         if (history.isEmpty()) {
             System.out.println("No transactions.");

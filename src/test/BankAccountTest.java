@@ -522,6 +522,36 @@ public class BankAccountTest {
     }
 
     @Test
+    public void testRecentTransactionsFewerThanFive() {
+        BankAccount account = new BankAccount();
+        account.deposit(10);
+        account.deposit(20);
+        account.deposit(30);
+
+        List<Transaction> recent = account.getRecentTransactions();
+
+        assertEquals(3, recent.size());
+        assertEquals(30.0, recent.get(0).getAmount(), 0.001);
+        assertEquals(20.0, recent.get(1).getAmount(), 0.001);
+        assertEquals(10.0, recent.get(2).getAmount(), 0.001);
+    }
+
+    @Test
+    public void testRecentTransactionsMoreThanFive() {
+        BankAccount account = new BankAccount();
+        for (int i = 1; i <= 7; i++) {
+            account.deposit(i * 10);
+        }
+
+        List<Transaction> recent = account.getRecentTransactions();
+
+        assertEquals(5, recent.size());
+
+        for (int i = 0; i < 5; i++) {
+            assertEquals(70.0 - (i * 10), recent.get(i).getAmount(), 0.001);
+        }
+        assertEquals(7, account.getTransactionHistory().size());
+        }
     public void testAccountStartsWithoutSavingsGoal() {
         BankAccount account = new BankAccount();
         account.deposit(125);
