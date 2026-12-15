@@ -116,4 +116,58 @@ public class BankUserTest {
         assertEquals(75, secondAccount.getBalance(), 0.01);
         assertEquals(0, user.getAccount(0).getBalance(), 0.01);
     }
+
+    @Test
+    public void testCustomerCanChangePassword() {
+        BankUser user = new BankUser("alex", "oldPassword");
+
+        user.changePassword("oldPassword", "newPassword");
+
+        assertTrue(user.checkPassword("newPassword"));
+        assertFalse(user.checkPassword("oldPassword"));
+    }
+
+    @Test
+    public void testWrongCurrentPasswordIsRejected() {
+        BankUser user = new BankUser("alex", "oldPassword");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> user.changePassword("wrongPassword", "newPassword"));
+
+        assertTrue(user.checkPassword("oldPassword"));
+    }
+
+    @Test
+    public void testNullCurrentPasswordIsRejected() {
+        BankUser user = new BankUser("alex", "oldPassword");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> user.changePassword(null, "newPassword"));
+
+        assertTrue(user.checkPassword("oldPassword"));
+    }
+
+    @Test
+    public void testBlankOrNullNewPasswordIsRejected() {
+        BankUser user = new BankUser("alex", "oldPassword");
+        String[] invalidPasswords = { "", "   ", "\t", null };
+
+        for (String password : invalidPasswords) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> user.changePassword("oldPassword", password));
+            assertTrue(user.checkPassword("oldPassword"));
+        }
+    }
+
+    @Test
+    public void testChangingPasswordOnlyAffectsThatCustomer() {
+        BankUser alex = new BankUser("alex", "oldPassword");
+        BankUser sam = new BankUser("sam", "oldPassword");
+
+        alex.changePassword("oldPassword", "newPassword");
+
+        assertTrue(alex.checkPassword("newPassword"));
+        assertTrue(sam.checkPassword("oldPassword"));
+        assertFalse(sam.checkPassword("newPassword"));
+    }
 }
