@@ -2,6 +2,7 @@ package main;
 
 import java.util.Scanner;
 import java.util.function.IntUnaryOperator;
+import java.util.List;
 
 public class AccountMenu {
 
@@ -143,52 +144,111 @@ public class AccountMenu {
 
         double amount = keyboardInput.nextDouble();
         try {
-            account.setSavingsGoal(amount);
-            System.out.printf("Savings goal set to $%.2f%n", account.getSavingsGoal());
+            account.getSettings().setSavingsGoal(amount);
+            System.out.printf("Savings goal set to $%.2f%n", amount);
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
     }
-  
+
     public void performManageLowBalanceAlert(BankUser user) {
-      BankAccount account = selectAccount(user);
+        BankAccount account = selectAccount(user);
 
-      System.out.println("1. Set or update low-balance alert");
-      System.out.println("2. Disable low-balance alert");
-      System.out.println("3. Cancel");
+        System.out.println("1. Set or update low-balance alert");
+        System.out.println("2. Disable low-balance alert");
+        System.out.println("3. Cancel");
 
-      int selection = readSelection.applyAsInt(3);
-      if (selection == 1) {
-         setLowBalanceAlert(account);
-      } else if (selection == 2) {
-          account.disableLowBalanceAlert();
-          System.out.println("Low-balance alert disabled.");
-      }
-  }
+        int selection = readSelection.applyAsInt(3);
+        if (selection == 1) {
+            setLowBalanceAlert(account);
+        } else if (selection == 2) {
+            account.getSettings().disableLowBalanceAlert();
+            System.out.println("Low-balance alert disabled.");
+        }
+    }
 
-  private void setLowBalanceAlert(BankAccount account) {
-      System.out.print("Enter the low-balance threshold: ");
-      if (!keyboardInput.hasNextDouble()) {
-          keyboardInput.next();
-          System.out.println("Please enter a valid number.");
-         return;
-      }
+    private void setLowBalanceAlert(BankAccount account) {
+        System.out.print("Enter the low-balance threshold: ");
+        if (!keyboardInput.hasNextDouble()) {
+            keyboardInput.next();
+            System.out.println("Please enter a valid number.");
+            return;
+        }
 
-      double threshold = keyboardInput.nextDouble();
-      try {
-          account.setLowBalanceThreshold(threshold);
-          System.out.printf("Low-balance alert set to $%.2f%n", threshold);
-          displayLowBalanceWarning(account);
-      } catch (IllegalArgumentException e) {
-          System.out.println(e.getMessage());
-      }
-  }
+        double threshold = keyboardInput.nextDouble();
+        try {
+            account.getSettings().setLowBalanceThreshold(threshold);
+            System.out.printf("Low-balance alert set to $%.2f%n", threshold);
+            displayLowBalanceWarning(account);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
 
-  public static void displayLowBalanceWarning(BankAccount account) {
-      if (account.isLowBalance()) {
-          System.out.printf(
-                  "WARNING: Your balance of $%.2f is below your low-balance threshold.%n",
-                  account.getBalance());
-      }
-  }
+    public static void displayLowBalanceWarning(BankAccount account) {
+        if (account.getSettings().isLowBalance(account.getBalance())) {
+            System.out.printf(
+                    "WARNING: Your balance of $%.2f is below your low-balance threshold.%n",
+                    account.getBalance());
+        }
+    }
+
+    public static void displayTransferWarnings(BankAccount source, BankAccount destination) {
+        displayLowBalanceWarning(source);
+        displayLowBalanceWarning(destination);
+    }
+
+    public void transactionHistoryMenu(BankUser user) {
+        System.out.println("Transaction History Options:");
+        System.out.println("1. View all transactions");
+        System.out.println("2. View five most recent transactions");
+        System.out.println("3. Return to main menu");
+
+        int selection = readSelection.applyAsInt(3);
+
+        switch (selection) {
+            case 1:
+                viewTransactionHistory(user);
+                break;
+            case 2:
+                viewRecentTransactions(user);
+                break;
+            case 3:
+                return;
+        }
+    }
+
+    private void viewTransactionHistory(BankUser user) {
+        BankAccount userAccount = user.getActiveAccount();
+
+        AccountMenu.displayLowBalanceWarning(userAccount);
+
+        List<Transaction> history = userAccount.getTransactionHistory();
+
+        System.out.println("Transaction History:");
+
+        if (history.isEmpty()) {
+            System.out.println("No transactions.");
+            return;
+        }
+
+        for (Transaction transaction : history) {
+            System.out.println(transaction);
+        }
+    }
+
+    private void viewRecentTransactions(BankUser user) {
+        BankAccount userAccount = user.getActiveAccount();
+        List<Transaction> history = userAccount.getRecentTransactions();
+        System.out.println("Five most recent transactions:");
+
+        if (history.isEmpty()) {
+            System.out.println("No transactions.");
+            return;
+        }
+
+        for (Transaction transaction : history) {
+            System.out.println(transaction);
+        }
+    }
 }

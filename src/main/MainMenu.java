@@ -1,12 +1,12 @@
 package main;
 
-import java.util.List;
 import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 13;
-    private static final int MAX_SELECTION = 13;
+private static final int EXIT_SELECTION = 15;
+private static final int MAX_SELECTION = 15;
+    
 
     private Bank bank;
     private BankUser user;
@@ -29,10 +29,9 @@ public class MainMenu {
 
         accountMenu.displayAccountOptions();
         if (user.isAdmin()) {
-          System.out.println("8. Collect an account fee (administrator)");
-          System.out.println("9. Add an interest payment (administrator)");
+          adminMenu.displayAdminOptions();
         }
-        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        int selectAccountOption = user.isAdmin() ? 12 : 8;
         System.out.println(selectAccountOption + ". Select active account");
         System.out.println((selectAccountOption + 1) + ". Rename an account");
         System.out.println((selectAccountOption + 2) + ". Set a savings goal");
@@ -66,7 +65,7 @@ public class MainMenu {
     }
 
     public void processInput(int selection) {
-        int selectAccountOption = user.isAdmin() ? 10 : 8;
+        int selectAccountOption = user.isAdmin() ? 12 : 8;
         if (selection == selectAccountOption) {
             accountMenu.performSelectAccount(user);
             return;
@@ -96,7 +95,7 @@ public class MainMenu {
                 displayBalance();
                 break;
             case 4:
-                transactionHistoryMenu();
+                accountMenu.transactionHistoryMenu(user);
                 break;
             default:
                 performAccountOrAdminAction(selection);
@@ -110,11 +109,9 @@ public class MainMenu {
             accountMenu.performCloseAccount(user);
         } else if (selection == 7) {
             performTransfer();
-        } else if (selection == 8 && user.isAdmin()) {
-            adminMenu.performFeeCollection();
-        } else if (selection == 9 && user.isAdmin()) {
-            adminMenu.performInterestPayment();
-        } else if (selection == (user.isAdmin() ? 12 : 10)) {
+        } else if (user.isAdmin() && selection >= 8 && selection <= 11) {
+            adminMenu.processAdminAction(selection);
+        } else if (selection == (user.isAdmin() ? 14 : 10)) {
             accountMenu.performSetSavingsGoal(user);
         } else if (selection == 11 && !user.isAdmin()) {
             performChangePassword();
@@ -195,76 +192,22 @@ public class MainMenu {
                 + user.getAccountNumber() + " accounts.");
     }
 
-    public void transactionHistoryMenu() {
-        System.out.println("Transaction History Options:");
-        System.out.println("1. View all transactions");
-        System.out.println("2. View five most recent transactions");
-        System.out.println("3. Return to main menu");
-
-        int selection = getUserSelection(3);
-
-        switch (selection) {
-            case 1:
-                viewTransactionHistory();
-                break;
-            case 2:
-                viewRecentTransactions();
-                break;
-            case 3:
-                return;
-        }
-    }
-
-    public void viewTransactionHistory() {
-        BankAccount userAccount = user.getActiveAccount();
-
-        AccountMenu.displayLowBalanceWarning(userAccount);
-
-        List<Transaction> history = userAccount.getTransactionHistory();
-
-        System.out.println("Transaction History:");
-
-        if (history.isEmpty()) {
-            System.out.println("No transactions.");
-            return;
-        }
-
-        for (Transaction transaction : history) {
-            System.out.println(transaction);
-        }
-    }
-
-    public void viewRecentTransactions() {
-        BankAccount userAccount = user.getActiveAccount();
-        List<Transaction> history = userAccount.getRecentTransactions();
-        System.out.println("Five most recent transactions:");
-
-        if (history.isEmpty()) {
-            System.out.println("No transactions.");
-            return;
-        }
-
-        for (Transaction transaction : history) {
-            System.out.println(transaction);
-        }
-    }
-
     public void displayBalance() {
         System.out.println("1. View individual account balance");
         System.out.println("2. View total balance across all open accounts");
         if (getUserSelection(2) == 2) {
             System.out.printf("Total balance across all open accounts: $%.2f%n",
-                user.getTotalBalance());
+                    user.getTotalBalance());
             return;
         }
-
         BankAccount account = accountMenu.selectAccount(user);
         double balance = account.getBalance();
-        double goal = account.getSavingsGoal();
+        AccountSettings settings = account.getSettings();
+        double goal = settings.getSavingsGoal();
         System.out.printf("Current balance: $%.2f%n", balance);
         if (goal > 0) {
             System.out.printf("Savings goal: $%.2f of $%.2f saved (%.1f%%)%n",
-                balance, goal, account.getSavingsGoalProgressPercent());
+                    balance, goal, settings.getSavingsGoalProgressPercent(balance));
         }
         AccountMenu.displayLowBalanceWarning(account);
     }
@@ -277,15 +220,14 @@ public class MainMenu {
             System.out.print("How much would you like to withdraw: ");
             withdrawalAmount = keyboardInput.nextDouble();
         }
-
         try {
             userAccount.withdraw(withdrawalAmount);
 
             AccountMenu.displayLowBalanceWarning(userAccount);
-
         } catch (IllegalArgumentException e) {
-            System.out.println(
-                    "Withdrawal must be positive and cannot exceed the current balance.");
+            System.out.println("Withdrawal must be positive and cannot exceed the current balance.");
+        } catch (IllegalStateException e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 

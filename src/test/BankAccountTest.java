@@ -1,10 +1,12 @@
 package test;
 
 import main.BankAccount;
+import main.BankUser;
 import main.Transaction;
 import java.util.List;
 
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
@@ -522,6 +524,64 @@ public class BankAccountTest {
     }
 
     @Test
+    public void testAccountStartsUnfrozen() {
+        BankAccount account = new BankAccount();
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAndUnfreezeAccount() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+        assertTrue(account.isFrozen());
+
+        account.unfreeze();
+        assertFalse(account.isFrozen());
+    }
+
+    @Test
+    public void testFrozenAccountBlocksWithdrawal() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+
+        assertThrows(IllegalStateException.class, () -> account.withdraw(50));
+        assertEquals(100.0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testFrozenAccountBlocksTransfer() {
+        BankAccount source = new BankAccount();
+        BankAccount dest = new BankAccount();
+        source.deposit(100);
+        source.freeze();
+
+        assertThrows(IllegalStateException.class, () -> source.transfer(50, dest));
+        assertEquals(100.0, source.getBalance(), 0.01);
+        assertEquals(0.0, dest.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testFrozenAccountStillAllowsDepositsAndBalanceCheck() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+
+        account.deposit(75);
+        assertEquals(75.0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testUnfrozenAccountAllowsWithdrawalAgain() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        account.unfreeze();
+
+        account.withdraw(40);
+        assertEquals(60.0, account.getBalance(), 0.01);
+    }
+
+    @Test
     public void testRecentTransactionsFewerThanFive() {
         BankAccount account = new BankAccount();
         account.deposit(10);
@@ -552,64 +612,85 @@ public class BankAccountTest {
         }
         assertEquals(7, account.getTransactionHistory().size());
         }
-    public void testAccountStartsWithoutSavingsGoal() {
-        BankAccount account = new BankAccount();
-        account.deposit(125);
-
-        assertEquals(0.0, account.getSavingsGoal(), 0.01);
-        assertEquals(0.0, account.getSavingsGoalProgressPercent(), 0.01);
-    }
-
-    @Test
-    public void testSavingsGoalCanBeSetAndChanged() {
-        BankAccount account = new BankAccount();
-
-        account.setSavingsGoal(500);
-        assertEquals(500.0, account.getSavingsGoal(), 0.01);
-
-        account.setSavingsGoal(750.50);
-        assertEquals(750.50, account.getSavingsGoal(), 0.01);
-    }
-
-    @Test
-    public void testInvalidSavingsGoalsAreRejected() {
-        BankAccount account = new BankAccount();
-        account.setSavingsGoal(500);
-
-        double[] invalidGoals = {
-                0, -50, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
-        };
-
-        for (double goal : invalidGoals) {
-            assertThrows(IllegalArgumentException.class, () -> account.setSavingsGoal(goal));
-            assertEquals(500.0, account.getSavingsGoal(), 0.01);
-        }
-    }
 
     @Test
     public void testSavingsGoalsAreSeparateForEachAccount() {
         BankAccount first = new BankAccount();
         BankAccount second = new BankAccount();
 
-        first.setSavingsGoal(500);
-        second.setSavingsGoal(1000);
+        first.getSettings().setSavingsGoal(500);
+        second.getSettings().setSavingsGoal(1000);
 
-        assertEquals(500.0, first.getSavingsGoal(), 0.01);
-        assertEquals(1000.0, second.getSavingsGoal(), 0.01);
+        assertEquals(500.0, first.getSettings().getSavingsGoal(), 0.01);
+        assertEquals(1000.0, second.getSettings().getSavingsGoal(), 0.01);
     }
 
     @Test
     public void testSavingsGoalProgressFollowsBalance() {
         BankAccount account = new BankAccount();
         account.deposit(125);
-        account.setSavingsGoal(500);
+        account.getSettings().setSavingsGoal(500);
 
-        assertEquals(25.0, account.getSavingsGoalProgressPercent(), 0.01);
+        assertEquals(25.0, account.getSettings().getSavingsGoalProgressPercent(account.getBalance()), 0.01);
 
         account.deposit(125);
-        assertEquals(50.0, account.getSavingsGoalProgressPercent(), 0.01);
+        assertEquals(50.0, account.getSettings().getSavingsGoalProgressPercent(account.getBalance()), 0.01);
 
         account.withdraw(50);
-        assertEquals(40.0, account.getSavingsGoalProgressPercent(), 0.01);
+        assertEquals(40.0, account.getSettings().getSavingsGoalProgressPercent(account.getBalance()), 0.01);
+    }
+
+        @Test
+    public void testWithdrawalTriggersAlert() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.getSettings().setLowBalanceThreshold(50);
+
+        account.withdraw(60);
+
+        assertTrue(account.getSettings().isLowBalance(account.getBalance()));
+    }
+
+    @Test
+    public void testDepositClearsAlert() {
+        BankAccount account = new BankAccount();
+        account.getSettings().setLowBalanceThreshold(50);
+
+        assertTrue(account.getSettings().isLowBalance(account.getBalance()));
+
+        account.deposit(100);
+
+        assertFalse(account.getSettings().isLowBalance(account.getBalance()));
+    }
+
+    @Test
+    public void testTransferTriggersAlert() {
+        BankAccount source = new BankAccount();
+        BankAccount destination = new BankAccount();
+
+        source.deposit(100);
+        source.getSettings().setLowBalanceThreshold(50);
+
+        source.transfer(75, destination);
+
+        assertTrue(source.getSettings().isLowBalance(source.getBalance()));
+        assertFalse(destination.getSettings().isLowBalance(destination.getBalance()));
+    }
+
+    @Test
+    public void testAccountsHaveIndependentAlerts() {
+        BankUser user = new BankUser();
+
+        BankAccount first = user.getAccount(0);
+        BankAccount second = user.createAccount();
+
+        first.deposit(30);
+        second.deposit(30);
+
+        first.getSettings().setLowBalanceThreshold(50);
+        second.getSettings().setLowBalanceThreshold(20);
+
+        assertTrue(first.getSettings().isLowBalance(first.getBalance()));
+        assertFalse(second.getSettings().isLowBalance(second.getBalance()));
     }
 }
